@@ -82,7 +82,12 @@ Devise.setup do |config|
   # config.http_authenticatable = false
 
   # If 401 status code should be returned for AJAX requests. True by default.
-  # config.http_authenticatable_on_xhr = true
+  # Inertia uses axios, which sends `X-Requested-With: XMLHttpRequest` on every
+  # request. With this true, Warden's failure app answers auth failures with a
+  # bare 401 text/plain body instead of recalling `new`, so Inertia gets a
+  # non-Inertia response and shows its error modal. Set false so failures recall
+  # `SessionsController#new` and render the Inertia sign-in page with flash.
+  config.http_authenticatable_on_xhr = false
 
   # The realm used in Http Basic Authentication. 'Application' by default.
   # config.http_authentication_realm = 'Application'
