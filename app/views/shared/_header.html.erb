@@ -1,0 +1,8 @@
+<nav class="site-nav">
+  <%= link_to "Cohortly", root_path, class: "brand" %>
+
+  <%# `users` has no name column, so email stands in for the user's name. %>
+  <% if user_signed_in? %>
+    <span class="current-user-name"><%= current_user.email %></span>
+  <% end %>
+</nav>

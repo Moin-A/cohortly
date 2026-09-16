@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_08_25_092826) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_01_224000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -53,6 +53,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_25_092826) do
     t.index ["account_id"], name: "index_media_on_account_id"
   end
 
+  create_table "media_files", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.datetime "updated_at", null: false
+    t.integer "user_id"
+    t.index ["user_id"], name: "index_media_files_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.datetime "confirmation_sent_at"
     t.string "confirmation_token"
@@ -74,4 +82,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_08_25_092826) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "media", "accounts"
+  add_foreign_key "media_files", "users"
 end

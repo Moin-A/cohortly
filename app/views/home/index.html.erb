@@ -1,0 +1,6 @@
+<%# The signed-in badge now lives in the layout (site-wide header). %>
+<% unless user_signed_in? %>
+  <p>Not signed in.</p>
+  <%= link_to "Sign in", new_user_session_path %>
+  <%= link_to "Sign up", new_user_registration_path %>
+<% end %>
