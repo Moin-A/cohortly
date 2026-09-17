@@ -26,9 +26,16 @@ RSpec.describe MediaFile, type: :model do
   end
 
   describe "size limit" do
-    it "is invalid when an image exceeds the 16 MB limit" do
+    it "accepts an image at the size limit" do
       media_file = attach(MediaFile.new, content_type: "image/png", filename: "big.png")
-      allow(media_file.file.blob).to receive(:byte_size).and_return(17.megabytes)
+      allow(media_file.file.blob).to receive(:byte_size).and_return(MediaFile::IMAGE_SIZE_LIMIT)
+
+      expect(media_file).to be_valid
+    end
+
+    it "rejects an image over the size limit" do
+      media_file = attach(MediaFile.new, content_type: "image/png", filename: "big.png")
+      allow(media_file.file.blob).to receive(:byte_size).and_return(MediaFile::IMAGE_SIZE_LIMIT + 1)
 
       expect(media_file).not_to be_valid
       expect(media_file.errors[:file]).to be_present

@@ -5,8 +5,9 @@ class MediaFile < ApplicationRecord
   AUDIO_MIME_TYPES = %w[audio/mpeg audio/ogg audio/wav audio/flac audio/opus audio/aac audio/mp4].freeze
   ALLOWED_MIME_TYPES = (IMAGE_MIME_TYPES + VIDEO_MIME_TYPES + AUDIO_MIME_TYPES).freeze
 
-  # Mastodon's size caps: 16 MB for images, 99 MB for video/audio.
-  IMAGE_SIZE_LIMIT = 16.megabytes
+  # Size caps: 40 MB for images (raised from Mastodon's 16 MB for our
+  # video/image use case), 99 MB for video/audio.
+  IMAGE_SIZE_LIMIT = 40.megabytes
   AUDIOVISUAL_SIZE_LIMIT = 99.megabytes
 
   # optional: true matches the nullable user_id column, so records without a
