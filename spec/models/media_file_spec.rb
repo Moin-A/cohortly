@@ -58,6 +58,30 @@ RSpec.describe MediaFile, type: :model do
     end
   end
 
+  describe "blurhash" do
+    it "computes a blurhash for an image upload on save" do
+      original = Vips::Image.black(800, 600).jpegsave_buffer
+      media_file = MediaFile.new
+      media_file.file.attach(io: StringIO.new(original), filename: "photo.jpg", content_type: "image/jpeg")
+
+      media_file.save!
+
+      expect(Blurhash.components(media_file.blurhash)).to eq([4, 4])
+    end
+
+    it "keeps the blurhash on a later save without a new upload" do
+      original = Vips::Image.black(800, 600).jpegsave_buffer
+      media_file = MediaFile.new
+      media_file.file.attach(io: StringIO.new(original), filename: "photo.jpg", content_type: "image/jpeg")
+      media_file.save!
+      original_hash = media_file.blurhash
+
+      media_file.update!(description: "changed")
+
+      expect(media_file.blurhash).to eq(original_hash)
+    end
+  end
+
   describe "small variant" do
     it "produces a thumbnail within 640x360" do
       original = Vips::Image.black(2000, 1500).jpegsave_buffer

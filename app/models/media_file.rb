@@ -24,14 +24,15 @@ class MediaFile < ApplicationRecord
   validate :acceptable_content_type
   validate :acceptable_size
 
-  # Normalize image uploads before they are stored: runs after validation (so
+  # Process image uploads before they are stored: runs after validation (so
   # Phase 1's raw type/size checks still see the original) but before the blob
-  # is uploaded, so the un-normalized file never lands in storage.
-  before_save :normalize_image
+  # is uploaded, so the un-normalized file never lands in storage. The pipeline
+  # normalizes the bytes and computes the blurhash from them.
+  before_save :process_image
 
   private
 
-  def normalize_image
+  def process_image
     change = attachment_changes["file"]
     return unless change.is_a?(ActiveStorage::Attached::Changes::CreateOne)
     return unless IMAGE_MIME_TYPES.include?(change.blob.content_type)
@@ -39,11 +40,14 @@ class MediaFile < ApplicationRecord
     raw = read_pending_upload(change.attachable)
     return if raw.nil?
 
-    normalized = ImageNormalizer.call(raw)
+    context = MediaProcessing::Context.new(bytes: raw)
+    MediaProcessing.image_pipeline.handle(context)
+
+    self.blurhash = context.blurhash
     # Re-attaching replaces the pending change with the normalized JPEG, which
     # is what actually gets uploaded on save. It is a Blob-less hash, not a
-    # stored blob, so this does not re-trigger normalization on later saves.
-    file.attach(io: StringIO.new(normalized), filename: normalized_filename(change), content_type: "image/jpeg")
+    # stored blob, so this does not re-trigger processing on later saves.
+    file.attach(io: StringIO.new(context.bytes), filename: normalized_filename(change), content_type: "image/jpeg")
   end
 
   # Reads the bytes of a not-yet-stored upload across the attachable shapes we

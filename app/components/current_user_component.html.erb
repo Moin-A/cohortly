@@ -1,5 +1,7 @@
 <div class="current-user">
-  <%= image_tag @media_file.file.variant(:small) if @media_file.file.attached? %>
+  <%# data-blurhash carries the placeholder string; a small client decoder can
+      paint it while the thumbnail loads. %>
+  <%= image_tag @media_file.file.variant(:small), data: { blurhash: @media_file.blurhash } if @media_file.file.attached? %>
   <span>Signed in as <%= current_user.email %></span>
   <%= render "shared/file_upload_from", media_file: @media_file %>
   <%= button_to "Sign out", destroy_user_session_path, method: :delete %>
