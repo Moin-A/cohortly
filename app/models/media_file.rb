@@ -16,12 +16,53 @@ class MediaFile < ApplicationRecord
 
   # Active Storage attachment for the form's `file_field :file`. Stored in the
   # active_storage_* tables, so no column on media_files is needed.
-  has_one_attached :file
+  # :small is Mastodon's thumbnail style, resolved via file.variant(:small).
+  has_one_attached :file do |attachable|
+    attachable.variant :small, resize_to_limit: [640, 360]
+  end
 
   validate :acceptable_content_type
   validate :acceptable_size
 
+  # Normalize image uploads before they are stored: runs after validation (so
+  # Phase 1's raw type/size checks still see the original) but before the blob
+  # is uploaded, so the un-normalized file never lands in storage.
+  before_save :normalize_image
+
   private
+
+  def normalize_image
+    change = attachment_changes["file"]
+    return unless change.is_a?(ActiveStorage::Attached::Changes::CreateOne)
+    return unless IMAGE_MIME_TYPES.include?(change.blob.content_type)
+
+    raw = read_pending_upload(change.attachable)
+    return if raw.nil?
+
+    normalized = ImageNormalizer.call(raw)
+    # Re-attaching replaces the pending change with the normalized JPEG, which
+    # is what actually gets uploaded on save. It is a Blob-less hash, not a
+    # stored blob, so this does not re-trigger normalization on later saves.
+    file.attach(io: StringIO.new(normalized), filename: normalized_filename(change), content_type: "image/jpeg")
+  end
+
+  # Reads the bytes of a not-yet-stored upload across the attachable shapes we
+  # accept: a hash with :io, or an object that responds to read (UploadedFile).
+  def read_pending_upload(attachable)
+    io =
+      if attachable.is_a?(Hash) then attachable[:io]
+      elsif attachable.respond_to?(:read) then attachable
+      end
+    return if io.nil?
+
+    io.rewind if io.respond_to?(:rewind)
+    io.read
+  end
+
+  def normalized_filename(change)
+    base = File.basename(change.blob.filename.to_s, ".*")
+    "#{base}.jpg"
+  end
 
   def acceptable_content_type
     return unless file.attached?

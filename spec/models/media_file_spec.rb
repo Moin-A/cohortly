@@ -1,4 +1,5 @@
 require 'rails_helper'
+require 'vips'
 
 RSpec.describe MediaFile, type: :model do
   def attach(media_file, content_type:, filename: "file", bytes: "data")
@@ -39,6 +40,36 @@ RSpec.describe MediaFile, type: :model do
 
       expect(media_file).not_to be_valid
       expect(media_file.errors[:file]).to be_present
+    end
+  end
+
+  describe "image normalization on save" do
+    it "normalizes an oversized image to a JPEG within the pixel budget" do
+      oversized = Vips::Image.black(4000, 3000).jpegsave_buffer # 12 MP
+      media_file = MediaFile.new
+      media_file.file.attach(io: StringIO.new(oversized), filename: "big.jpg", content_type: "image/jpeg")
+
+      media_file.save!
+
+      stored = media_file.file.download
+      image = Vips::Image.new_from_buffer(stored, "")
+      expect(image.get("vips-loader")).to match(/jpeg/)
+      expect(image.width * image.height).to be <= ImageNormalizer::PIXEL_BUDGET
+    end
+  end
+
+  describe "small variant" do
+    it "produces a thumbnail within 640x360" do
+      original = Vips::Image.black(2000, 1500).jpegsave_buffer
+      media_file = MediaFile.new
+      media_file.file.attach(io: StringIO.new(original), filename: "big.jpg", content_type: "image/jpeg")
+      media_file.save!
+
+      variant = media_file.file.variant(:small).processed
+      image = Vips::Image.new_from_buffer(variant.download, "")
+
+      expect(image.width).to be <= 640
+      expect(image.height).to be <= 360
     end
   end
 end
