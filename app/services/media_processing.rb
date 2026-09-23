@@ -4,6 +4,7 @@ module MediaProcessing
   def self.image_pipeline
     head = NormalizeHandler.new
     head.next_handler(BlurhashHandler.new)
+        .next_handler(DimensionsHandler.new)
     head
   end
 end

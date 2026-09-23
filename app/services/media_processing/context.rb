@@ -3,7 +3,7 @@ module MediaProcessing
   # writes it: bytes start as the raw upload and are replaced by the normalized
   # version; blurhash is filled in from those normalized bytes.
   class Context
-    attr_accessor :bytes, :blurhash
+    attr_accessor :bytes, :blurhash, :width, :height
 
     def initialize(bytes:)
       @bytes = bytes

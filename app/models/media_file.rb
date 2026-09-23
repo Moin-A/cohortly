@@ -44,6 +44,8 @@ class MediaFile < ApplicationRecord
     MediaProcessing.image_pipeline.handle(context)
 
     self.blurhash = context.blurhash
+    self.width = context.width
+    self.height = context.height
     # Re-attaching replaces the pending change with the normalized JPEG, which
     # is what actually gets uploaded on save. It is a Blob-less hash, not a
     # stored blob, so this does not re-trigger processing on later saves.

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_22_130534) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_23_060157) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -57,8 +57,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_22_130534) do
     t.string "blurhash"
     t.datetime "created_at", null: false
     t.text "description"
+    t.integer "height"
     t.datetime "updated_at", null: false
     t.integer "user_id"
+    t.integer "width"
     t.index ["user_id"], name: "index_media_files_on_user_id"
   end
 

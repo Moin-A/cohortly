@@ -82,6 +82,22 @@ RSpec.describe MediaFile, type: :model do
     end
   end
 
+  describe "dimensions" do
+    it "records the normalized image's width and height on save" do
+      # 4000x3000 is over budget; after normalization it is scaled down, so the
+      # stored dimensions should reflect the normalized image, not the original.
+      original = Vips::Image.black(4000, 3000).jpegsave_buffer
+      media_file = MediaFile.new
+      media_file.file.attach(io: StringIO.new(original), filename: "big.jpg", content_type: "image/jpeg")
+
+      media_file.save!
+
+      expect(media_file.width * media_file.height).to be <= ImageNormalizer::PIXEL_BUDGET
+      expect(media_file.width).to be_positive
+      expect(media_file.height).to be_positive
+    end
+  end
+
   describe "small variant" do
     it "produces a thumbnail within 640x360" do
       original = Vips::Image.black(2000, 1500).jpegsave_buffer
