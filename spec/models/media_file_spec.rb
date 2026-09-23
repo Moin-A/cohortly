@@ -98,6 +98,18 @@ RSpec.describe MediaFile, type: :model do
     end
   end
 
+  describe "background color" do
+    it "records a background color for an image upload on save" do
+      original = (Vips::Image.black(200, 150) + [200, 30, 30]).cast(:uchar).jpegsave_buffer
+      media_file = MediaFile.new
+      media_file.file.attach(io: StringIO.new(original), filename: "red.jpg", content_type: "image/jpeg")
+
+      media_file.save!
+
+      expect(media_file.background_color).to match(/\A#\h{6}\z/)
+    end
+  end
+
   describe "small variant" do
     it "produces a thumbnail within 640x360" do
       original = Vips::Image.black(2000, 1500).jpegsave_buffer

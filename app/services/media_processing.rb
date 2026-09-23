@@ -5,6 +5,7 @@ module MediaProcessing
     head = NormalizeHandler.new
     head.next_handler(BlurhashHandler.new)
         .next_handler(DimensionsHandler.new)
+        .next_handler(ColorHandler.new)
     head
   end
 end

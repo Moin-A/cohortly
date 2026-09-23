@@ -46,6 +46,7 @@ class MediaFile < ApplicationRecord
     self.blurhash = context.blurhash
     self.width = context.width
     self.height = context.height
+    self.background_color = context.background_color
     # Re-attaching replaces the pending change with the normalized JPEG, which
     # is what actually gets uploaded on save. It is a Blob-less hash, not a
     # stored blob, so this does not re-trigger processing on later saves.
