@@ -21,5 +21,12 @@ RSpec.describe "MediaFiles", type: :request do
       expect(response).to redirect_to(root_path)
       expect(MediaFile.last.description).to eq("a clip")
     end
+
+    it "persists the focal point" do
+      post media_files_path, params: { media_file: { description: "x", focus_x: "0.5", focus_y: "-0.25" } }
+
+      expect(MediaFile.last.focus_x).to eq(0.5)
+      expect(MediaFile.last.focus_y).to eq(-0.25)
+    end
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_23_062631) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_23_081210) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -58,6 +58,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_23_062631) do
     t.string "blurhash"
     t.datetime "created_at", null: false
     t.text "description"
+    t.float "focus_x", default: 0.0, null: false
+    t.float "focus_y", default: 0.0, null: false
     t.integer "height"
     t.datetime "updated_at", null: false
     t.integer "user_id"

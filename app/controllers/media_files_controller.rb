@@ -38,6 +38,6 @@ class MediaFilesController < ApplicationController
   # Whitelist the fields the form is allowed to submit. Matches the nesting
   # from `form_with model: media_file` → params[:media_file][:description].
   def media_file_params
-    params.require(:media_file).permit(:description, :file)
+    params.require(:media_file).permit(:description, :file, :focus_x, :focus_y)
   end
 end

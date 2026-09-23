@@ -98,6 +98,30 @@ RSpec.describe MediaFile, type: :model do
     end
   end
 
+  describe "focal point" do
+    it "defaults to the center (0.0, 0.0)" do
+      expect(MediaFile.new.focus_x).to eq(0.0)
+      expect(MediaFile.new.focus_y).to eq(0.0)
+    end
+
+    it "is invalid when focus is outside -1.0..1.0" do
+      media_file = MediaFile.new(focus_x: 1.5, focus_y: -2.0)
+
+      expect(media_file).not_to be_valid
+      expect(media_file.errors[:focus_x]).to be_present
+      expect(media_file.errors[:focus_y]).to be_present
+    end
+
+    it "accepts focus at the edges of the range" do
+      media_file = MediaFile.new(focus_x: -1.0, focus_y: 1.0)
+
+      media_file.valid?
+
+      expect(media_file.errors[:focus_x]).to be_empty
+      expect(media_file.errors[:focus_y]).to be_empty
+    end
+  end
+
   describe "background color" do
     it "records a background color for an image upload on save" do
       original = (Vips::Image.black(200, 150) + [200, 30, 30]).cast(:uchar).jpegsave_buffer

@@ -24,6 +24,9 @@ class MediaFile < ApplicationRecord
   validate :acceptable_content_type
   validate :acceptable_size
 
+  # Focal point is a normalized coordinate: -1.0..1.0, 0.0 = center.
+  validates :focus_x, :focus_y, numericality: { in: -1.0..1.0 }
+
   # Process image uploads before they are stored: runs after validation (so
   # Phase 1's raw type/size checks still see the original) but before the blob
   # is uploaded, so the un-normalized file never lands in storage. The pipeline
