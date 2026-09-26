@@ -1,7 +1,7 @@
 # Phase 5: Video transcoding to HLS
 
 Date: 2026-09-26
-Status: approved (amended 2026-09-26: RustFS replaces MinIO; SQLite note; short-side renditions)
+Status: superseded by 2026-09-26-chunked-transcoding-design.md (chunked design for 20,000 uploads/day)
 
 ## Goal
 

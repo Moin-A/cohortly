@@ -1,5 +1,7 @@
 # Video Transcoding to HLS Implementation Plan
 
+> **Superseded.** Replaced by the chunked design in `docs/superpowers/specs/2026-09-26-chunked-transcoding-design.md`. Do not implement this plan.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Video uploads are transcoded in a Solid Queue job with ffmpeg into adaptive HLS (1080p + 720p), published to S3-compatible storage, and played in the browser with hls.js.
