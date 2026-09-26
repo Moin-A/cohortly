@@ -1,7 +1,7 @@
 # Phase 5: Video transcoding to HLS
 
 Date: 2026-09-26
-Status: draft for review
+Status: approved (amended 2026-09-26: RustFS replaces MinIO; SQLite note; short-side renditions)
 
 ## Goal
 
@@ -23,7 +23,7 @@ In scope:
 - A poster frame per video, run through the existing image pipeline (blurhash,
   dimensions, background color).
 - Retries, failure handling, and a recurring job that recovers stuck transcodes.
-- MinIO for local development, S3 in production, shared by all workers.
+- RustFS (S3-compatible, Apache 2.0) for local development, S3 in production, shared by all workers.
 - An hls.js player for ready videos.
 
 Out of scope (later phases):
@@ -46,7 +46,7 @@ Out of scope (later phases):
 | Audio | Always downmixed to stereo (`-ac 2`); browsers' MSE rejects 5.1 AAC |
 | Original file | Kept in storage (Active Storage attachment); required for retries |
 | Scaling | More worker processes/machines; each runs one ffmpeg at a time |
-| Storage | MinIO locally (Docker), S3 in production, via Active Storage's S3 service |
+| Storage | RustFS locally (Docker; MinIO community images are no longer published), S3 in production, via Active Storage's S3 service |
 | HLS delivery | Served straight from the bucket (public read on HLS prefixes only) |
 
 ## Architecture
@@ -78,7 +78,7 @@ Each unit has one job and can be tested on its own.
    - hardware decoding to match the encoder (`-hwaccel videotoolbox` or
      `-hwaccel cuda`; none for `libx264`). In the local benchmarks, adding hardware
      decoding raised speed from about 2.3× to about 3–6× real time.
-   - `split` into two branches, scale widths 1920 and 1280 (`-2` height)
+   - `split` into one branch per rendition; renditions are chosen by the source's short side (1080, 720), so portrait video scales by width and landscape by height
    - `-force_key_frames "expr:gte(t,n_forced*6)"`
    - `-c:a aac -ac 2 -b:a 128k`
    - `-f hls -hls_time 6 -hls_playlist_type vod -master_pl_name master.m3u8
@@ -159,14 +159,15 @@ paused (`SolidQueue::Queue#pause`, or Mission Control).
 - `config/queue.yml`: a worker for `[transcode]` with `threads: 1`, separate from the
   default queue.
 - `config/recurring.yml`: `RequeueStuckTranscodesJob` every 15 minutes.
-- `config/storage.yml`: `minio` service (S3 service with `endpoint`,
+- `config/storage.yml`: `rustfs` service (S3 service with `endpoint`,
   `force_path_style: true`) for development; `amazon` for production.
 - New gem: `aws-sdk-s3`.
-- `docker-compose.yml` (development): MinIO plus a one-shot setup container that
+- `docker-compose.yml` (development): RustFS; a rake task (`dev_storage:setup`, S3 API via aws-sdk-s3) that
   creates the `cohortly` bucket, sets public read on `media/*/hls/*`, and sets CORS
   allowing `GET` from `http://localhost:3000` (hls.js fetches segments with XHR, so the
   bucket must allow the app's origin).
-- `.env` (development): `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `HLS_BASE_URL`.
+- `.env` (development): `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `HLS_BASE_URL`.
+- The Solid Queue database is SQLite, so workers scale as processes on the app's machine only; multi-machine workers need PostgreSQL/MySQL (later phase).
 - Validation: raise the video size cap from 99 MB to **2 GB** (`MediaFile::VIDEO_SIZE_LIMIT`);
   the audio cap stays 99 MB.
 
@@ -204,7 +205,7 @@ variant, and a sub-720p variant. No large fixtures in the repo.
 
 ## Defaults chosen for you to confirm
 
-1. MinIO in Docker for local development.
+1. RustFS in Docker for local development (MinIO images unavailable).
 2. Video size cap raised to 2 GB.
 3. HLS served publicly from the bucket (originals stay private).
 4. Poster frame taken at 10% of the duration.
