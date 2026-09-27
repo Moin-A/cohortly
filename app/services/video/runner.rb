@@ -18,19 +18,23 @@ module Video
         out_reader = Thread.new { stdout.read }
         err_reader = Thread.new { stderr.read }
 
-        unless wait.join(timeout)
+        timed_out = !wait.join(timeout)
+        if timed_out
           Process.kill("KILL", wait.pid)
           wait.join
-          raise TranscodeError, "#{command.first} timed out after #{timeout.round(1)}s"
         end
+        # The process has exited, so both pipes reach EOF. Let the readers
+        # finish before popen3 closes the pipes, or they raise IOError.
+        out, err = out_reader.value, err_reader.value
+        raise TranscodeError, "#{command.first} timed out after #{timeout.round(1)}s" if timed_out
 
         status = wait.value
         unless status.success?
-          tail = err_reader.value.to_s.lines.last(STDERR_TAIL_LINES).join
+          tail = err.to_s.lines.last(STDERR_TAIL_LINES).join
           raise TranscodeError, "#{command.first} exited with #{status.exitstatus}: #{tail}"
         end
 
-        out_reader.value
+        out
       ensure
         begin
           Process.kill("KILL", wait.pid) if wait&.alive?

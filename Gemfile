@@ -4,8 +4,8 @@ source "https://rubygems.org"
 gem "rails", "~> 8.1.3"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
-# Use sqlite3 as the database for Active Record
-gem "sqlite3", ">= 2.1"
+# Use PostgreSQL as the database for Active Record (row locks drive the transcode fan-in)
+gem "pg", "~> 1.6"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
@@ -23,10 +23,14 @@ gem "jbuilder"
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
-# Use the database-backed adapters for Rails.cache, Active Job, and Action Cable
+# Use the database-backed adapters for Rails.cache and Action Cable
 gem "solid_cache"
-gem "solid_queue"
 gem "solid_cable"
+
+# Background jobs on Redis [https://github.com/sidekiq/sidekiq]
+gem "sidekiq", "~> 8.1"
+# Cron-style recurring jobs for Sidekiq (the transcode sweeper) [https://github.com/sidekiq-cron/sidekiq-cron]
+gem "sidekiq-cron", "~> 2.4"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
