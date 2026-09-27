@@ -10,7 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_23_081210) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_27_034057) do
+  # These are extensions that must be enabled in order to support this database
+  enable_extension "pg_catalog.plpgsql"
+
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -57,14 +60,60 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_23_081210) do
     t.string "background_color"
     t.string "blurhash"
     t.datetime "created_at", null: false
+    t.bigint "current_transcode_id"
     t.text "description"
+    t.float "duration"
+    t.text "failure_reason"
     t.float "focus_x", default: 0.0, null: false
     t.float "focus_y", default: 0.0, null: false
     t.integer "height"
+    t.string "hls_key"
+    t.string "source_key"
+    t.string "status", default: "ready", null: false
     t.datetime "updated_at", null: false
     t.integer "user_id"
     t.integer "width"
+    t.index ["current_transcode_id"], name: "index_media_files_on_current_transcode_id"
+    t.index ["status"], name: "index_media_files_on_status"
     t.index ["user_id"], name: "index_media_files_on_user_id"
+  end
+
+  create_table "transcode_chunks", force: :cascade do |t|
+    t.integer "attempts", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.float "duration_seconds", null: false
+    t.text "error"
+    t.datetime "finished_at"
+    t.integer "index", null: false
+    t.string "kind", null: false
+    t.float "segment_durations", default: [], null: false, array: true
+    t.float "start_seconds", null: false
+    t.datetime "started_at"
+    t.string "status", default: "pending", null: false
+    t.bigint "transcode_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_transcode_chunks_on_status"
+    t.index ["transcode_id", "index"], name: "index_transcode_chunks_on_transcode_id_and_index", unique: true
+    t.index ["transcode_id"], name: "index_transcode_chunks_on_transcode_id"
+  end
+
+  create_table "transcodes", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.float "duration"
+    t.text "failure_reason"
+    t.datetime "finished_at"
+    t.boolean "has_audio"
+    t.integer "height"
+    t.bigint "media_file_id", null: false
+    t.integer "pieces_done", default: 0, null: false
+    t.integer "pieces_total", default: 0, null: false
+    t.string "source_key", null: false
+    t.datetime "started_at"
+    t.string "status", default: "planning", null: false
+    t.datetime "updated_at", null: false
+    t.integer "width"
+    t.index ["media_file_id"], name: "index_transcodes_on_media_file_id"
+    t.index ["status"], name: "index_transcodes_on_status"
   end
 
   create_table "users", force: :cascade do |t|
@@ -88,5 +137,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_23_081210) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "media", "accounts"
+  add_foreign_key "media_files", "transcodes", column: "current_transcode_id", on_delete: :nullify
   add_foreign_key "media_files", "users"
+  add_foreign_key "transcode_chunks", "transcodes", on_delete: :cascade
+  add_foreign_key "transcodes", "media_files"
 end

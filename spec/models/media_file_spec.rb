@@ -66,7 +66,7 @@ RSpec.describe MediaFile, type: :model do
 
       media_file.save!
 
-      expect(Blurhash.components(media_file.blurhash)).to eq([4, 4])
+      expect(Blurhash.components(media_file.blurhash)).to eq([ 4, 4 ])
     end
 
     it "keeps the blurhash on a later save without a new upload" do
@@ -124,7 +124,7 @@ RSpec.describe MediaFile, type: :model do
 
   describe "background color" do
     it "records a background color for an image upload on save" do
-      original = (Vips::Image.black(200, 150) + [200, 30, 30]).cast(:uchar).jpegsave_buffer
+      original = (Vips::Image.black(200, 150) + [ 200, 30, 30 ]).cast(:uchar).jpegsave_buffer
       media_file = MediaFile.new
       media_file.file.attach(io: StringIO.new(original), filename: "red.jpg", content_type: "image/jpeg")
 
@@ -146,6 +146,37 @@ RSpec.describe MediaFile, type: :model do
 
       expect(image.width).to be <= 640
       expect(image.height).to be <= 360
+    end
+  end
+
+  describe "video and audio size limits" do
+    it "accepts a video at VIDEO_SIZE_LIMIT and rejects one byte more" do
+      media_file = attach(MediaFile.new, content_type: "video/mp4", filename: "clip.mp4")
+      allow(media_file.file.blob).to receive(:byte_size).and_return(MediaFile::VIDEO_SIZE_LIMIT)
+      expect(media_file).to be_valid
+
+      allow(media_file.file.blob).to receive(:byte_size).and_return(MediaFile::VIDEO_SIZE_LIMIT + 1)
+      expect(media_file).not_to be_valid
+    end
+
+    it "keeps audio at AUDIO_SIZE_LIMIT" do
+      media_file = attach(MediaFile.new, content_type: "audio/mpeg", filename: "a.mp3")
+      allow(media_file.file.blob).to receive(:byte_size).and_return(MediaFile::AUDIO_SIZE_LIMIT + 1)
+
+      expect(media_file).not_to be_valid
+    end
+  end
+
+  describe "#apply_poster!" do
+    it "attaches the poster and runs it through the image pipeline" do
+      media_file = MediaFile.create!
+      media_file.apply_poster!(Vips::Image.black(320, 180).jpegsave_buffer)
+      media_file.reload
+
+      expect(media_file.poster).to be_attached
+      expect(media_file.blurhash).to be_present
+      expect([ media_file.width, media_file.height ]).to eq([ 320, 180 ])
+      expect(media_file.background_color).to be_present
     end
   end
 end

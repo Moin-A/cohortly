@@ -5,10 +5,11 @@ class MediaFile < ApplicationRecord
   AUDIO_MIME_TYPES = %w[audio/mpeg audio/ogg audio/wav audio/flac audio/opus audio/aac audio/mp4].freeze
   ALLOWED_MIME_TYPES = (IMAGE_MIME_TYPES + VIDEO_MIME_TYPES + AUDIO_MIME_TYPES).freeze
 
-  # Size caps: 40 MB for images (raised from Mastodon's 16 MB for our
-  # video/image use case), 99 MB for video/audio.
+  # Size caps: 40 MB for images (raised from Mastodon's 16 MB), 20 GB for video
+  # (long-form recordings, transcoded in slices, Phase 5), 99 MB for audio.
   IMAGE_SIZE_LIMIT = 40.megabytes
-  AUDIOVISUAL_SIZE_LIMIT = 99.megabytes
+  VIDEO_SIZE_LIMIT = 20.gigabytes
+  AUDIO_SIZE_LIMIT = 99.megabytes
 
   # optional: true matches the nullable user_id column, so records without a
   # user (e.g. existing rows and specs) stay valid.
@@ -18,8 +19,18 @@ class MediaFile < ApplicationRecord
   # active_storage_* tables, so no column on media_files is needed.
   # :small is Mastodon's thumbnail style, resolved via file.variant(:small).
   has_one_attached :file do |attachable|
-    attachable.variant :small, resize_to_limit: [640, 360]
+    attachable.variant :small, resize_to_limit: [ 640, 360 ]
   end
+
+  # A frame from the video, shown while processing and before playback.
+  has_one_attached :poster
+
+  # Videos move processing → ready (or failed) as their transcode runs.
+  # Images and audio are always ready.
+  enum :status, { processing: "processing", ready: "ready", failed: "failed" }, default: "ready"
+
+  has_many :transcodes, dependent: :destroy
+  belongs_to :current_transcode, class_name: "Transcode", optional: true
 
   validate :acceptable_content_type
   validate :acceptable_size
@@ -32,6 +43,49 @@ class MediaFile < ApplicationRecord
   # is uploaded, so the un-normalized file never lands in storage. The pipeline
   # normalizes the bytes and computes the blurhash from them.
   before_save :process_image
+
+  def video?
+    file.attached? && VIDEO_MIME_TYPES.include?(file.blob.content_type)
+  end
+
+  # Starts a fresh transcode of the original at source_key. Older attempts are
+  # superseded: their jobs exit when they notice, and their output is removed
+  # once the new one is ready.
+  def start_transcode!(source_key)
+    transcode = nil
+    transaction do
+      transcodes.where(status: Transcode::ACTIVE + [ "ready" ]).update_all(status: "superseded", updated_at: Time.current)
+      transcode = transcodes.create!(source_key:, started_at: Time.current)
+      update!(current_transcode: transcode, source_key:, status: "processing", hls_key: nil, failure_reason: nil)
+    end
+    PlanTranscodeJob.perform_later(transcode)
+    transcode
+  end
+
+  # The poster goes through the same image pipeline as uploads, so videos get
+  # a blurhash, dimensions and background color too.
+  def apply_poster!(jpeg_bytes)
+    context = MediaProcessing::Context.new(bytes: jpeg_bytes)
+    MediaProcessing.image_pipeline.handle(context)
+
+    update!(
+      poster: { io: StringIO.new(context.bytes), filename: "poster.jpg", content_type: "image/jpeg" },
+      blurhash: context.blurhash, width: context.width, height: context.height,
+      background_color: context.background_color
+    )
+  end
+
+  def transcode_ready!(transcode)
+    return unless current_transcode_id == transcode.id
+
+    update!(status: "ready", hls_key: transcode.master_key, duration: transcode.duration, failure_reason: nil)
+  end
+
+  def transcode_failed!(transcode, reason)
+    return unless current_transcode_id == transcode.id
+
+    update!(status: "failed", failure_reason: reason)
+  end
 
   private
 
@@ -88,8 +142,11 @@ class MediaFile < ApplicationRecord
     errors.add(:file, "is too large")
   end
 
-  # Images get the smaller cap; everything else (video/audio) the larger one.
   def size_limit
-    IMAGE_MIME_TYPES.include?(file.blob.content_type) ? IMAGE_SIZE_LIMIT : AUDIOVISUAL_SIZE_LIMIT
+    content_type = file.blob.content_type
+    if IMAGE_MIME_TYPES.include?(content_type) then IMAGE_SIZE_LIMIT
+    elsif VIDEO_MIME_TYPES.include?(content_type) then VIDEO_SIZE_LIMIT
+    else AUDIO_SIZE_LIMIT
+    end
   end
 end
