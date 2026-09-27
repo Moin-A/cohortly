@@ -43,6 +43,9 @@ gem "image_processing", "~> 1.2"
 # Compute Blurhash placeholder strings for uploaded images
 gem "blurhash", "~> 0.1"
 
+# S3-compatible storage for video originals and HLS output [https://github.com/aws/aws-sdk-ruby]
+gem "aws-sdk-s3", "~> 1.232", require: false
+
 # Flexible authentication solution for Rails [https://github.com/heartcombo/devise]
 gem "devise"
 
@@ -52,6 +55,9 @@ gem "view_component"
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
+
+  # Load local settings and secrets (DB_PORT, S3 keys) from .env [https://github.com/bkeepers/dotenv]
+  gem "dotenv", "~> 3.2"
 
   # Audits gems for known security defects (use config/bundler-audit.yml to ignore issues)
   gem "bundler-audit", require: false
