@@ -2,6 +2,8 @@ require 'rails_helper'
 require 'vips'
 
 RSpec.describe MediaFile, type: :model do
+  include ActiveJob::TestHelper
+
   def attach(media_file, content_type:, filename: "file", bytes: "data")
     media_file.file.attach(
       io: StringIO.new(bytes),
@@ -177,6 +179,32 @@ RSpec.describe MediaFile, type: :model do
       expect(media_file.blurhash).to be_present
       expect([ media_file.width, media_file.height ]).to eq([ 320, 180 ])
       expect(media_file.background_color).to be_present
+    end
+  end
+
+  describe "video upload hook" do
+    def video_upload
+      { io: File.open(VideoClips.path(:short)), filename: "clip.mp4", content_type: "video/mp4" }
+    end
+
+    it "starts a new video as processing and enqueues StartTranscodeJob with the blob id" do
+      media_file = MediaFile.create!(file: video_upload)
+
+      expect(media_file).to be_processing
+      expect(StartTranscodeJob).to have_been_enqueued.with(media_file, media_file.file.blob.id)
+    end
+
+    it "leaves images ready and enqueues nothing" do
+      png = Vips::Image.black(8, 8).pngsave_buffer
+
+      expect { MediaFile.create!(file: { io: StringIO.new(png), filename: "a.png", content_type: "image/png" }) }
+        .not_to have_enqueued_job(StartTranscodeJob)
+    end
+
+    it "does not enqueue on a save without a new upload" do
+      media_file = MediaFile.create!(file: video_upload)
+
+      expect { media_file.update!(description: "hi") }.not_to have_enqueued_job(StartTranscodeJob)
     end
   end
 end

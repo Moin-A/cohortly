@@ -44,6 +44,13 @@ class MediaFile < ApplicationRecord
   # normalizes the bytes and computes the blurhash from them.
   before_save :process_image
 
+  # Video uploads are transcoded in the background. The decision is taken
+  # before save (while the pending upload is visible) and the job enqueued
+  # after commit, once Active Storage has stored the blob. Its own after_commit
+  # is declared earlier (has_one_attached), so it runs first.
+  before_save :prepare_video_upload
+  after_commit :enqueue_video_start, on: %i[create update]
+
   def video?
     file.attached? && VIDEO_MIME_TYPES.include?(file.blob.content_type)
   end
@@ -88,6 +95,25 @@ class MediaFile < ApplicationRecord
   end
 
   private
+
+  def prepare_video_upload
+    change = attachment_changes["file"]
+    return unless change.is_a?(ActiveStorage::Attached::Changes::CreateOne)
+
+    if VIDEO_MIME_TYPES.include?(change.blob.content_type)
+      assign_attributes(status: "processing", hls_key: nil, failure_reason: nil, duration: nil)
+      @video_uploaded = true
+    else
+      assign_attributes(status: "ready", hls_key: nil)
+    end
+  end
+
+  def enqueue_video_start
+    return unless @video_uploaded
+
+    @video_uploaded = false
+    StartTranscodeJob.perform_later(self, file.blob.id)
+  end
 
   def process_image
     change = attachment_changes["file"]
