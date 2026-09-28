@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_27_034057) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_28_125404) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -98,6 +98,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_27_034057) do
   end
 
   create_table "transcodes", force: :cascade do |t|
+    t.float "audio_duration"
     t.datetime "created_at", null: false
     t.float "duration"
     t.text "failure_reason"

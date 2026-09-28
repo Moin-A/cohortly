@@ -21,6 +21,24 @@ RSpec.describe Video::Probe do
     expect(result).not_to be_landscape
   end
 
+  it "reports the video stream's length as the duration, and the audio's separately" do
+    result = described_class.call(VideoClips.path(:long_audio))
+
+    expect(result.duration).to be_within(0.1).of(VideoClips::LONG_AUDIO_VIDEO_SECONDS)
+    expect(result.audio_duration).to be_within(0.1).of(VideoClips::LONG_AUDIO_AUDIO_SECONDS)
+  end
+
+  it "reads stream lengths from a remuxed MKV too" do
+    Dir.mktmpdir do |dir|
+      mkv = File.join(dir, Video::Remuxer::MEZZANINE_NAME)
+      Video::Remuxer.call(VideoClips.path(:long_audio), mkv)
+      result = described_class.call(mkv)
+
+      expect(result.duration).to be_within(0.1).of(VideoClips::LONG_AUDIO_VIDEO_SECONDS)
+      expect(result.audio_duration).to be_within(0.1).of(VideoClips::LONG_AUDIO_AUDIO_SECONDS)
+    end
+  end
+
   it "reports no audio when there is none" do
     expect(described_class.call(VideoClips.path(:no_audio))).not_to be_audio
   end

@@ -9,6 +9,15 @@ module VideoClips
   SECONDS = 3
   SHORT_SECONDS = 1
   LONG_SECONDS = 30
+  # NTSC-family rate that phones and cameras record at; frame times never land on whole seconds.
+  NTSC_RATE = "30000/1001"
+  # Audio that outlasts the video: a few frames' worth (AAC routinely does this) and a lot (screen recorders).
+  OVERHANG_VIDEO_SECONDS = 12
+  OVERHANG_AUDIO_SECONDS = 12.05
+  # 360 frames at 29.97 fps = 12.012 s: a tail of a few ms past a 6 s segment boundary with no frame in it.
+  NTSC_TAIL_FRAMES = 360
+  LONG_AUDIO_VIDEO_SECONDS = 10
+  LONG_AUDIO_AUDIO_SECONDS = 13
   DIR = Rails.root.join("tmp/test_clips")
 
   # Display sizes (after rotation), used by specs instead of literal numbers.
@@ -19,13 +28,18 @@ module VideoClips
     small_odd: { width: 853, height: 479 },
     portrait: { width: 1080, height: 1920 },
     short: { width: 640, height: 360 },
-    webm_streamed: { width: 640, height: 360 }
+    webm_streamed: { width: 640, height: 360 },
+    ntsc: { width: 1280, height: 720 },
+    ntsc_tail: { width: 640, height: 360 },
+    audio_overhang: { width: 640, height: 360 },
+    long_audio: { width: 640, height: 360 }
   }.freeze
 
   FILES = {
     hd: "hd.mp4", long: "long.mp4", no_audio: "no_audio.mp4", small_odd: "small_odd.mp4",
     portrait: "portrait.mp4", short: "short.mp4", webm_streamed: "streamed.webm",
-    audio_only: "audio_only.m4a", not_video: "not_video.mp4"
+    audio_only: "audio_only.m4a", not_video: "not_video.mp4",
+    ntsc: "ntsc.mp4", ntsc_tail: "ntsc_tail.mp4", audio_overhang: "audio_overhang.mp4", long_audio: "long_audio.mp4"
   }.freeze
 
   def self.path(name)
@@ -42,6 +56,20 @@ module VideoClips
     # matrix, the way phones record portrait video.
     return run("-display_rotation:v:0", "90", "-i", path(:hd).to_s, "-c", "copy", target.to_s) if name == :portrait
     return streamed_webm(target) if name == :webm_streamed
+    return uneven_audio(target, name) if %i[audio_overhang long_audio].include?(name)
+
+    if name == :ntsc
+      size = SIZES.fetch(:ntsc)
+      return run("-f", "lavfi", "-i", "testsrc=size=#{size[:width]}x#{size[:height]}:rate=#{NTSC_RATE}:duration=#{LONG_SECONDS}",
+                 "-f", "lavfi", "-i", "sine=frequency=440:duration=#{LONG_SECONDS}",
+                 "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", target.to_s)
+    end
+
+    if name == :ntsc_tail
+      size = SIZES.fetch(:ntsc_tail)
+      return run("-f", "lavfi", "-i", "testsrc=size=#{size[:width]}x#{size[:height]}:rate=#{NTSC_RATE}",
+                 "-frames:v", NTSC_TAIL_FRAMES.to_s, "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", target.to_s)
+    end
 
     size = SIZES.fetch(name)
     seconds = { short: SHORT_SECONDS, long: LONG_SECONDS }.fetch(name, SECONDS)
@@ -59,6 +87,17 @@ module VideoClips
     else
       run(*video, *tone, *encode, "-c:a", "aac", "-shortest", target.to_s)
     end
+  end
+
+  # Video and audio of different lengths (no -shortest), so the container
+  # duration is the audio's, not the video's.
+  def self.uneven_audio(target, name)
+    size = SIZES.fetch(name)
+    video_seconds, audio_seconds = name == :audio_overhang ?
+      [ OVERHANG_VIDEO_SECONDS, OVERHANG_AUDIO_SECONDS ] : [ LONG_AUDIO_VIDEO_SECONDS, LONG_AUDIO_AUDIO_SECONDS ]
+    run("-f", "lavfi", "-i", "testsrc=size=#{size[:width]}x#{size[:height]}:rate=30:duration=#{video_seconds}",
+        "-f", "lavfi", "-i", "sine=frequency=440:duration=#{audio_seconds}",
+        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", target.to_s)
   end
 
   # Browsers' MediaRecorder writes WebM as a stream: no seek index and no

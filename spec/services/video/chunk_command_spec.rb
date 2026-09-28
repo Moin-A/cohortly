@@ -19,10 +19,17 @@ RSpec.describe Video::ChunkCommand do
 
     expect(args.index("-ss")).to be < args.index("-i")
     expect(value_after(args, "-ss")).to eq(start.to_s)
-    expect(value_after(args, "-t")).to eq(length.to_s)
     expect(value_after(args, "-i")).to eq("https://s3/src.mp4?sig")
     expect(args).to include("-an")
     expect(args).not_to include("-c:a")
+  end
+
+  it "cuts the slice frame-exactly: trims at its end and never duplicates frames to fill time" do
+    args = build
+
+    expect(value_after(args, "-filter_complex")).to start_with("[0:v]trim=end=#{length},")
+    expect(value_after(args, "-fps_mode")).to eq("passthrough")
+    expect(value_after(args, "-t").to_f).to be > length
   end
 
   it "keeps timestamps and segment numbers continuous across slices" do
@@ -37,7 +44,8 @@ RSpec.describe Video::ChunkCommand do
   it "writes one video-only variant per rendition" do
     args = build
 
-    expect(value_after(args, "-filter_complex")).to eq("[0:v]split=2[s0][s1];[s0]scale=-2:1080[v0];[s1]scale=-2:720[v1]")
+    expect(value_after(args, "-filter_complex"))
+      .to eq("[0:v]trim=end=#{length},split=2[s0][s1];[s0]scale=-2:1080[v0];[s1]scale=-2:720[v1]")
     expect(value_after(args, "-var_stream_map")).to eq("v:0,name:1080p v:1,name:720p")
     expect(value_after(args, "-hls_segment_filename")).to eq("/tmp/out/stream_%v/#{Video::SEGMENT_PATTERN}")
     expect(args.last).to eq("/tmp/out/stream_%v/index.m3u8")

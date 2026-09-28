@@ -26,7 +26,8 @@ class Transcode < ApplicationRecord
 
   # Rebuilds what planning probed, so later stages never probe again.
   def probe_result
-    Video::Probe::Result.new(duration:, width:, height:, audio: has_audio, format_name: Video::Probe::PLANNED_FORMAT)
+    Video::Probe::Result.new(duration:, width:, height:, audio: has_audio, audio_duration:,
+                             format_name: Video::Probe::PLANNED_FORMAT)
   end
 
   def video_segment_durations = chunks.video.flat_map(&:segment_durations)

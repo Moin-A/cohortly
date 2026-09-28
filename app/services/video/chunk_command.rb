@@ -7,6 +7,8 @@ module Video
   # previous slice, so the slices join into one seamless stream.
   module ChunkCommand
     HWACCEL = { "h264_videotoolbox" => "videotoolbox", "h264_nvenc" => "cuda" }.freeze
+    # Input is read a little past the slice; the trim filter makes the exact cut.
+    READ_MARGIN_SECONDS = 1
 
     module_function
 
@@ -15,16 +17,19 @@ module Video
       [
         "ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
         *(HWACCEL.key?(encoder) ? [ "-hwaccel", HWACCEL.fetch(encoder) ] : []),
-        "-ss", seconds(start), "-t", seconds(duration),
+        "-ss", seconds(start), "-t", seconds(duration + READ_MARGIN_SECONDS),
         "-i", input.to_s,
         "-an",
-        "-filter_complex", filter_graph(renditions, probe),
+        "-filter_complex", filter_graph(renditions, probe, duration),
         *renditions.each_index.flat_map { |i| [ "-map", "[v#{i}]" ] },
         "-c:v", encoder,
         *(encoder == "libx264" ? [ "-preset", "veryfast" ] : []),
         *(threads ? [ "-threads", threads.to_s ] : []),
         *renditions.each_with_index.flat_map { |r, i| [ "-b:v:#{i}", r.bitrate ] },
         "-pix_fmt", "yuv420p",
+        # Keep source frame timing: the default (cfr) pads -t with duplicate
+        # frames, one per slice boundary at 29.97 fps.
+        "-fps_mode", "passthrough",
         "-force_key_frames", "expr:gte(t,n_forced*#{SEGMENT_SECONDS})",
         "-output_ts_offset", seconds(start),
         "-f", "hls", "-hls_time", SEGMENT_SECONDS.to_s, "-hls_playlist_type", "vod",
@@ -35,8 +40,10 @@ module Video
       ]
     end
 
-    def filter_graph(renditions, probe)
-      split = "[0:v]split=#{renditions.size}" + renditions.each_index.map { |i| "[s#{i}]" }.join
+    # trim keeps frames with (seek-relative) timestamps in [0, duration): the
+    # next slice starts exactly where this one ends, with no frame in both.
+    def filter_graph(renditions, probe, duration)
+      split = "[0:v]trim=end=#{seconds(duration)},split=#{renditions.size}" + renditions.each_index.map { |i| "[s#{i}]" }.join
       scales = renditions.each_with_index.map { |r, i| "[s#{i}]scale=#{Renditions.scale(r, probe)}[v#{i}]" }
       ([ split ] + scales).join(";")
     end

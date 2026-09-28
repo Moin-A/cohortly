@@ -56,6 +56,49 @@ RSpec.describe "Chunked transcoding end to end", :video_storage do
     end
   end
 
+  it "joins 29.97 fps slices without adding or dropping frames at the boundaries" do
+    media_file = upload(:ntsc, content_type: "video/mp4")
+    transcode = media_file.current_transcode
+
+    expect(media_file).to be_ready
+    expect(transcode.chunks.video.count).to be > 1
+
+    Dir.mktmpdir do |dir|
+      expect(frame_count(download_hls(transcode, dir))).to eq(frame_count(VideoClips.path(:ntsc)))
+    end
+  end
+
+  context "with one-segment slices" do
+    let(:slice_seconds) { Video::SEGMENT_SECONDS }
+
+    it "slices by the video's length when the audio runs a few frames longer" do
+      media_file = upload(:audio_overhang, content_type: "video/mp4")
+
+      expect(media_file).to be_ready
+      expect(media_file.duration).to be_within(0.1).of(VideoClips::OVERHANG_VIDEO_SECONDS)
+    end
+
+    it "accepts a last slice whose merged tail holds no frame" do
+      media_file = upload(:ntsc_tail, content_type: "video/mp4")
+      transcode = media_file.current_transcode
+
+      expect(transcode.chunks.video.last.duration_seconds % Video::SEGMENT_SECONDS).to be_positive
+      expect(media_file).to be_ready
+      Dir.mktmpdir do |dir|
+        expect(frame_count(download_hls(transcode, dir))).to eq(VideoClips::NTSC_TAIL_FRAMES)
+      end
+    end
+  end
+
+  it "keeps a video whose audio runs seconds longer than the picture" do
+    media_file = upload(:long_audio, content_type: "video/mp4")
+    transcode = media_file.current_transcode
+
+    expect(media_file).to be_ready
+    expect(transcode.video_segment_durations.sum).to be_within(0.1).of(VideoClips::LONG_AUDIO_VIDEO_SECONDS)
+    expect(transcode.audio_segment_durations.sum).to be_within(0.2).of(VideoClips::LONG_AUDIO_AUDIO_SECONDS)
+  end
+
   it "handles a browser-recorded WebM through the remux fallback" do
     media_file = upload(:webm_streamed, content_type: "video/webm")
 

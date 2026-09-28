@@ -45,14 +45,22 @@ class EncodeChunkJob < ApplicationJob
   end
 
   # Every rendition cuts at the same forced keyframes, so the first one's
-  # playlist speaks for all. A wrong count would break global numbering.
+  # playlist speaks for all. A wrong count would break global numbering, so
+  # every slice but the last must match exactly. The last slice may absorb a
+  # tail too short to hold a frame (e.g. 12.012 s at 29.97 fps), leaving its
+  # planned final segment empty; the verifier still checks total duration.
   def segment_durations(transcode, chunk, dir)
     rendition = Video::Renditions.for_probe(transcode.probe_result).first
     playlist = File.join(dir, Video::Playlists.stream_dir(rendition), Video::Playlists::INDEX)
     durations = Video::Playlists.durations(File.read(playlist))
     expected = Video::SlicePlan.segment_count(chunk.duration_seconds)
     return durations if durations.size == expected
+    return durations if durations.size == expected - 1 && durations.any? && last_slice?(transcode, chunk)
 
     raise Video::TranscodeError, "slice #{chunk.index} produced #{durations.size} segments, expected #{expected}"
+  end
+
+  def last_slice?(transcode, chunk)
+    chunk.index == transcode.chunks.video.maximum(:index)
   end
 end

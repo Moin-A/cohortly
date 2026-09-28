@@ -24,10 +24,10 @@ module Video
         fail!("#{rendition.name}: #{segments} segments, expected #{video.size}") unless segments == video.size
         fail!("#{rendition.name}: playlist missing") unless @storage.exist?("#{dir}#{Playlists::INDEX}")
       end
-      check_duration("video", video.sum)
+      check_duration("video", video.sum, @transcode.duration)
 
       if @transcode.has_audio
-        check_duration("audio", @transcode.audio_segment_durations.sum)
+        check_duration("audio", @transcode.audio_segment_durations.sum, @transcode.audio_duration || @transcode.duration)
         fail!("audio: playlist missing") unless @storage.exist?("#{@prefix}#{Playlists::AUDIO_DIR}/#{Playlists::INDEX}")
       end
       fail!("master playlist missing") unless @storage.exist?(@transcode.master_key)
@@ -35,10 +35,10 @@ module Video
 
     private
 
-    def check_duration(label, total)
-      return if (total - @transcode.duration).abs <= DURATION_TOLERANCE
+    def check_duration(label, total, expected)
+      return if (total - expected).abs <= DURATION_TOLERANCE
 
-      fail!("#{label} duration #{total.round(2)}s vs source #{@transcode.duration.round(2)}s")
+      fail!("#{label} duration #{total.round(2)}s vs source #{expected.round(2)}s")
     end
 
     def fail!(message) = raise(VerificationError, message)

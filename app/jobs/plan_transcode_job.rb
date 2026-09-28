@@ -54,9 +54,11 @@ class PlanTranscodeJob < ApplicationJob
         transcode.chunks.create!(index:, kind: "video", start_seconds: start, duration_seconds: length)
       end
       if probe.audio?
-        pieces << transcode.chunks.create!(index: slices.size, kind: "audio", start_seconds: 0, duration_seconds: probe.duration)
+        pieces << transcode.chunks.create!(index: slices.size, kind: "audio", start_seconds: 0,
+                                           duration_seconds: probe.audio_duration)
       end
-      transcode.update!(duration: probe.duration, width: probe.width, height: probe.height, has_audio: probe.audio?,
+      transcode.update!(duration: probe.duration, audio_duration: probe.audio_duration, width: probe.width,
+                        height: probe.height, has_audio: probe.audio?,
                         pieces_total: pieces.size, pieces_done: 0, status: "encoding")
       transcode.media_file.update!(duration: probe.duration)
       pieces.map { |piece| piece.job_class.new(piece) }
