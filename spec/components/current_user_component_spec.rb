@@ -22,4 +22,34 @@ RSpec.describe CurrentUserComponent, type: :component do
       expect(page).to have_no_button("Sign out")
     end
   end
+
+  context "with a video" do
+    let(:user) { User.create!(email: "video@example.com", password: "password123", confirmed_at: Time.current) }
+    let!(:media_file) do
+      MediaFile.create!(user:, file: { io: File.open(VideoClips.path(:short)), filename: "c.mp4", content_type: "video/mp4" })
+    end
+
+    it "shows Processing… while transcoding" do
+      render_inline(described_class.new(current_user: user))
+
+      expect(page).to have_text("Processing…")
+    end
+
+    it "shows the video is ready" do
+      media_file.update_columns(status: "ready")
+
+      render_inline(described_class.new(current_user: user))
+
+      expect(page).to have_text("Ready to play")
+    end
+
+    it "explains a failure" do
+      media_file.update_columns(status: "failed", failure_reason: "no video stream")
+
+      render_inline(described_class.new(current_user: user))
+
+      expect(page).to have_text("This video couldn't be processed.")
+      expect(page).to have_text("no video stream")
+    end
+  end
 end
