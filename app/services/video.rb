@@ -18,4 +18,5 @@ module Video
   class StorageUnavailable < Error; end
   class VerificationError < Error; end
   class TranscriptionError < Error; end # Google refused the request (bad key, bad language…)
+  class NotificationError < Error; end # RabbitMQ didn't durably accept the publish
 end

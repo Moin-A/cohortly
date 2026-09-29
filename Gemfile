@@ -32,6 +32,9 @@ gem "sidekiq", "~> 8.1"
 # Cron-style recurring jobs for Sidekiq (the transcode sweeper) [https://github.com/sidekiq-cron/sidekiq-cron]
 gem "sidekiq-cron", "~> 2.4"
 
+# RabbitMQ client, for publishing transcript-ready events to the embeddings microservice [https://github.com/ruby-amqp/bunny]
+gem "bunny", "~> 2.24", require: false
+
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
 
