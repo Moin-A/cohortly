@@ -47,6 +47,13 @@ class AssembleTranscodeJob < ApplicationJob
       audio = Video::Playlists.media(transcode.audio_segment_durations)
       storage.put_hls("#{prefix}#{Video::Playlists::AUDIO_DIR}/#{Video::Playlists::INDEX}", audio)
     end
-    storage.put_hls(transcode.master_key, Video::Playlists.master(renditions, probe))
+    storage.put_hls(transcode.master_key,
+                    Video::Playlists.master(renditions, probe, subtitles: captions_language(transcode, storage)))
+  end
+
+  # Captions exist if the audio job finished writing them (its playlist is written last).
+  def captions_language(transcode, storage)
+    index = "#{transcode.output_prefix}#{Video::Captions::DIR}/#{Video::Playlists::INDEX}"
+    Rails.configuration.x.transcription.language if storage.exist?(index)
   end
 end

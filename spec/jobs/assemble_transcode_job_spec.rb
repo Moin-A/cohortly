@@ -35,6 +35,26 @@ RSpec.describe AssembleTranscodeJob, :video_storage, type: :job do
     expect(video_storage.tags(transcode.source_key)).to eq(Video::Storage::TRANSCODED_TAG)
   end
 
+  it "adds the captions track to the master playlist when the audio job made captions" do
+    transcode = encoded
+    video_storage.put_hls("#{transcode.output_prefix}#{Video::Captions::DIR}/#{Video::Playlists::INDEX}", "#EXTM3U\n")
+
+    described_class.perform_now(transcode)
+
+    expect(transcode.reload).to be_ready
+    expect(video_storage.read(transcode.master_key))
+      .to include(%(#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="#{Video::Playlists::SUBTITLES_GROUP}"),
+                  %(LANGUAGE="#{Rails.configuration.x.transcription.language}"))
+  end
+
+  it "leaves captions out of the master playlist when there are none" do
+    transcode = encoded
+
+    described_class.perform_now(transcode)
+
+    expect(video_storage.read(transcode.master_key)).not_to include("SUBTITLES")
+  end
+
   it "fails without tagging when verification fails" do
     transcode = encoded
     video_storage.delete_prefix("#{transcode.output_prefix}stream_")

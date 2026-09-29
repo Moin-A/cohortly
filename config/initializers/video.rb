@@ -25,4 +25,16 @@ Rails.application.configure do
   config.x.transcode.slice_seconds = Integer(ENV.fetch("TRANSCODE_SLICE_SECONDS", 60))
   # ffmpeg threads per slice; nil lets ffmpeg decide. Tuned by benchmark (5c).
   config.x.transcode.ffmpeg_threads = ENV["TRANSCODE_FFMPEG_THREADS"]&.then { Integer(_1) }
+
+  # Captions (optional): EncodeAudioJob sends the audio to Google Speech-to-Text.
+  # Off unless TRANSCRIPTION_ENABLED=true and GOOGLE_API_KEY is set, and never on
+  # in tests, so a key in .env can't make specs call Google (specs switch it on
+  # with a fake instead). Google's "video" model is English-only, so other
+  # languages default to "latest_long".
+  language = ENV.fetch("TRANSCRIPTION_LANGUAGE", "en-US")
+  api_key = ENV["GOOGLE_API_KEY"].presence
+  config.x.transcription.api_key = api_key
+  config.x.transcription.language = language
+  config.x.transcription.model = ENV.fetch("TRANSCRIPTION_MODEL") { language.start_with?("en") ? "video" : "latest_long" }
+  config.x.transcription.enabled = ENV["TRANSCRIPTION_ENABLED"] == "true" && api_key.present? && !Rails.env.test?
 end

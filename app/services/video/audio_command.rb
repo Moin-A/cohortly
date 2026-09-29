@@ -18,5 +18,14 @@ module Video
         File.join(dir, "index.m3u8")
       ]
     end
+
+    # The whole audio as raw 16 kHz mono 16-bit PCM, the input Transcriber expects.
+    def pcm(input:, output:)
+      [
+        "ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
+        "-i", input.to_s,
+        "-vn", "-ac", "1", "-ar", Transcriber::SAMPLE_RATE.to_s, "-f", "s16le", output.to_s
+      ]
+    end
   end
 end

@@ -17,4 +17,15 @@ RSpec.describe Video::AudioCommand do
     expect(value_after(args, "-hls_segment_filename")).to eq("/tmp/out/audio/#{Video::SEGMENT_PATTERN}")
     expect(args.last).to eq("/tmp/out/audio/index.m3u8")
   end
+
+  it "extracts the whole audio as raw 16 kHz mono for transcription" do
+    args = described_class.pcm(input: "https://s3/src.mp4?sig", output: "/tmp/out/audio.pcm")
+
+    expect(args).to include("-vn")
+    expect(value_after(args, "-i")).to eq("https://s3/src.mp4?sig")
+    expect(value_after(args, "-ac")).to eq("1")
+    expect(value_after(args, "-ar")).to eq(Video::Transcriber::SAMPLE_RATE.to_s)
+    expect(value_after(args, "-f")).to eq("s16le")
+    expect(args.last).to eq("/tmp/out/audio.pcm")
+  end
 end

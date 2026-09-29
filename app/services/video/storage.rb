@@ -11,7 +11,8 @@ module Video
   class Storage
     CONTENT_TYPES = {
       ".m3u8" => "application/vnd.apple.mpegurl",
-      ".ts" => "video/mp2t"
+      ".ts" => "video/mp2t",
+      ".vtt" => "text/vtt"
     }.freeze
     TRANSCODED_TAG = { "transcoded" => "true" }.freeze
     DELETE_BATCH = 1000

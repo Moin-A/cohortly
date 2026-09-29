@@ -34,6 +34,23 @@ RSpec.describe Video::Playlists do
     expect(text).to include("BANDWIDTH=#{renditions.first.bitrate_bps + Video::Renditions::AUDIO_BITRATE_BPS}")
   end
 
+  it "lists a captions track and points every rendition at it" do
+    renditions = Video::Renditions.for_probe(probe)
+    text = described_class.master(renditions, probe, subtitles: "en-US")
+
+    subtitles_line = text.lines.find { |line| line.include?("TYPE=SUBTITLES") }
+    expect(subtitles_line).to include(%(GROUP-ID="#{described_class::SUBTITLES_GROUP}"))
+    expect(subtitles_line).to include(%(LANGUAGE="en-US"), %(URI="#{Video::Captions::DIR}/#{described_class::INDEX}"))
+    # DEFAULT=NO would mean Safari never turns the track on by itself; the
+    # viewer would have to find the captions menu and pick it, which is easy to miss.
+    expect(subtitles_line).to include("DEFAULT=YES,AUTOSELECT=YES")
+    expect(text.scan(%(SUBTITLES="#{described_class::SUBTITLES_GROUP}")).size).to eq(renditions.size)
+  end
+
+  it "leaves captions out unless asked" do
+    expect(described_class.master(Video::Renditions.for_probe(probe), probe)).not_to include("SUBTITLES")
+  end
+
   it "omits the audio group when the source has no audio" do
     text = described_class.master(Video::Renditions.for_probe(probe(audio: false)), probe(audio: false))
 

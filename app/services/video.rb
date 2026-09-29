@@ -17,4 +17,5 @@ module Video
   class TranscodeError < Error; end
   class StorageUnavailable < Error; end
   class VerificationError < Error; end
+  class TranscriptionError < Error; end # Google refused the request (bad key, bad language…)
 end

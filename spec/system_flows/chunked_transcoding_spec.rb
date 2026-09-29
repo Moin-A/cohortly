@@ -99,6 +99,34 @@ RSpec.describe "Chunked transcoding end to end", :video_storage do
     expect(transcode.audio_segment_durations.sum).to be_within(0.2).of(VideoClips::LONG_AUDIO_AUDIO_SECONDS)
   end
 
+  context "with captions" do
+    include_context "with transcription"
+
+    it "publishes captions next to the video without touching its frames" do
+      allow(transcriber).to receive(:transcribe_file).and_return(words([ "Hello", 1.0, 1.4 ], [ "there.", 1.5, 2.0 ]))
+      media_file = upload(:long, content_type: "video/mp4")
+      transcode = media_file.current_transcode
+
+      expect(media_file).to be_ready
+      Dir.mktmpdir do |dir|
+        master = download_hls(transcode, dir)
+
+        expect(File.read(master)).to include("TYPE=SUBTITLES")
+        expect(File.read(File.join(dir, Video::Captions::DIR, Video::Captions::FILE))).to include("Hello there.")
+        expect(frame_count(master)).to eq(frame_count(VideoClips.path(:long)))
+      end
+    end
+
+    it "still becomes ready, without captions, when Google is down" do
+      allow(transcriber).to receive(:transcribe_file).and_raise(Video::TranscriptionError, "Google 503")
+      media_file = upload(:long, content_type: "video/mp4")
+      transcode = media_file.current_transcode
+
+      expect(media_file).to be_ready
+      expect(video_storage.read(transcode.master_key)).not_to include("SUBTITLES")
+    end
+  end
+
   it "handles a browser-recorded WebM through the remux fallback" do
     media_file = upload(:webm_streamed, content_type: "video/webm")
 
