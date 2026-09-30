@@ -16,6 +16,12 @@ services:
     ports:
       - "${REDIS_PORT:-6380}:6379"
 
+  rabbitmq:
+    image: rabbitmq:4-management
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # management UI (guest/guest)
+
   s3:
     image: rustfs/rustfs:1.0.0
     ports:

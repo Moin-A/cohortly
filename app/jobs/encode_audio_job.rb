@@ -52,6 +52,7 @@ class EncodeAudioJob < ApplicationJob
     storage.put_hls("#{prefix}#{Video::Captions::FILE}", Video::Captions.vtt(cues, first_pts))
     # The playlist goes last: assembly treats its presence as "captions are complete".
     storage.put_hls("#{prefix}#{Video::Playlists::INDEX}", Video::Captions.playlist(transcode.duration))
+    NotifyTranscriptReadyJob.perform_later(transcode)
   rescue StandardError => e
     Rails.logger.warn("Captions skipped for transcode #{transcode.id}: #{e.class}: #{e.message}")
   end

@@ -4,6 +4,8 @@ require "rails_helper"
 require "open3"
 
 RSpec.describe EncodeAudioJob, :video_storage, type: :job do
+  include ActiveJob::TestHelper
+
   it "encodes the whole audio track once, stereo, and completes its piece" do
     media_file = MediaFile.create!(status: "processing")
     key = "uploads/#{media_file.id}/#{SecureRandom.uuid}/hd.mp4"
@@ -105,6 +107,20 @@ RSpec.describe EncodeAudioJob, :video_storage, type: :job do
 
       expect(chunk.reload).to be_done
       expect(video_storage.exist?(subs_key(transcode, Video::Playlists::INDEX))).to be(false)
+    end
+
+    it "queues the transcript-ready notification once captions are written" do
+      allow(transcriber).to receive(:transcribe_file).and_return(words([ "Hi.", 1.0, 1.5 ]))
+      transcode, chunk = encode
+
+      expect { described_class.perform_now(chunk) }.to have_enqueued_job(NotifyTranscriptReadyJob).with(transcode)
+    end
+
+    it "does not queue a notification when nobody speaks" do
+      allow(transcriber).to receive(:transcribe_file).and_return([])
+      _transcode, chunk = encode
+
+      expect { described_class.perform_now(chunk) }.not_to have_enqueued_job(NotifyTranscriptReadyJob)
     end
   end
 end
