@@ -207,4 +207,24 @@ RSpec.describe MediaFile, type: :model do
       expect { media_file.update!(description: "hi") }.not_to have_enqueued_job(StartTranscodeJob)
     end
   end
+
+  describe "#start_transcode!" do
+    it "publishes transcript.deleted for its own media_file_id when it supersedes a previous attempt" do
+      media_file = MediaFile.create!(status: "processing")
+      media_file.start_transcode!("uploads/#{media_file.id}/first.mp4")
+
+      expect(Video::TranscriptEvents).to receive(:publish)
+        .with(Video::TranscriptEvents::DELETED_ROUTING_KEY, { media_file_id: media_file.id })
+
+      media_file.start_transcode!("uploads/#{media_file.id}/second.mp4")
+    end
+
+    it "does not publish transcript.deleted on the very first transcode (nothing to delete yet)" do
+      media_file = MediaFile.create!(status: "processing")
+
+      expect(Video::TranscriptEvents).not_to receive(:publish)
+
+      media_file.start_transcode!("uploads/#{media_file.id}/first.mp4")
+    end
+  end
 end

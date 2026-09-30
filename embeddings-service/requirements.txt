@@ -1,0 +1,7 @@
+fastapi>=0.115
+uvicorn[standard]>=0.32
+aio-pika>=9.4
+qdrant-client>=1.11,<1.12 # matches the server image pinned in docker-compose.yml (v1.11.5)
+httpx>=0.27
+pytest>=8.3
+pytest-asyncio>=0.24

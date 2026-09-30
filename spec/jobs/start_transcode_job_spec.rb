@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe StartTranscodeJob, :video_storage, type: :job do
+RSpec.describe StartTranscodeJob, :fake_video_storage, type: :job do
   include ActiveJob::TestHelper
 
   def create_video

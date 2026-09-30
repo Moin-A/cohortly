@@ -60,12 +60,14 @@ class MediaFile < ApplicationRecord
   # once the new one is ready.
   def start_transcode!(source_key)
     transcode = nil
+    had_previous = transcodes.exists?(status: Transcode::ACTIVE + [ "ready" ])
     transaction do
       transcodes.where(status: Transcode::ACTIVE + [ "ready" ]).update_all(status: "superseded", updated_at: Time.current)
       transcode = transcodes.create!(source_key:, started_at: Time.current)
       update!(current_transcode: transcode, source_key:, status: "processing", hls_key: nil, failure_reason: nil)
     end
     PlanTranscodeJob.perform_later(transcode)
+    publish_transcript_deleted if had_previous
     transcode
   end
 
@@ -95,6 +97,15 @@ class MediaFile < ApplicationRecord
   end
 
   private
+
+  # No polling guard and no idempotency-tracking column needed here, unlike
+  # NotifyTranscriptReadyJob: the moment of superseding is known synchronously,
+  # and deleting an already-deleted media_file_id in Qdrant is a harmless no-op.
+  def publish_transcript_deleted
+    Video::TranscriptEvents.publish(Video::TranscriptEvents::DELETED_ROUTING_KEY, media_file_id: id)
+  rescue Video::NotificationError => e
+    Rails.logger.warn("Could not publish transcript.deleted for media_file #{id}: #{e.message}")
+  end
 
   def prepare_video_upload
     change = attachment_changes["file"]

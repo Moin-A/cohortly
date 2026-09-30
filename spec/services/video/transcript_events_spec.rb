@@ -10,7 +10,9 @@ RSpec.describe Video::TranscriptEvents, :rabbitmq do
     connection = Bunny.new(Rails.configuration.x.transcript_events.amqp_url)
     connection.start
     channel = connection.create_channel
-    queue = channel.queue(routing_key.tr(".", "_"), durable: true)
+    # passive: true only checks the queue exists — it doesn't try to
+    # (re)assert arguments, so this can't conflict with what publish declared.
+    queue = channel.queue(routing_key.tr(".", "_"), durable: true, passive: true)
     delivery_info, _properties, payload = queue.pop
     delivery_info && channel.ack(delivery_info.delivery_tag)
     payload

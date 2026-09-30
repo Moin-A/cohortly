@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe NotifyTranscriptReadyJob, :video_storage, type: :job do
+RSpec.describe NotifyTranscriptReadyJob, :fake_video_storage, type: :job do
   include ActiveJob::TestHelper
 
   let(:webhook_events_enabled) { true }

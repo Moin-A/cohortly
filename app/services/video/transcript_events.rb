@@ -12,7 +12,14 @@ module Video
   # has processed it — that decoupling is the point of using a broker at all.
   module TranscriptEvents
     READY_ROUTING_KEY = "transcript.ready"
+    DELETED_ROUTING_KEY = "transcript.deleted"
     CONFIRM_TIMEOUT = 10
+    # Must match embeddings-service/app/events.py's RETRY_EXCHANGE exactly:
+    # both sides declare the same queue name, and RabbitMQ rejects a
+    # redeclare whose arguments differ from what's already there. Whichever
+    # side starts first "wins" the queue's arguments — using the same
+    # x-dead-letter-exchange here means neither side can lose that race.
+    RETRY_EXCHANGE = "cohortly.retry"
 
     module_function
 
@@ -31,7 +38,7 @@ module Video
       connection.start
       channel = connection.create_channel
       exchange = channel.topic(Rails.configuration.x.transcript_events.exchange, durable: true)
-      queue = channel.queue(routing_key.tr(".", "_"), durable: true)
+      queue = channel.queue(routing_key.tr(".", "_"), durable: true, arguments: { "x-dead-letter-exchange" => RETRY_EXCHANGE })
       queue.bind(exchange, routing_key:)
       yield channel, exchange
     ensure

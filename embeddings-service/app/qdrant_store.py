@@ -1,0 +1,92 @@
+import uuid
+
+from qdrant_client import AsyncQdrantClient
+from qdrant_client.models import (
+    Distance,
+    FieldCondition,
+    Filter,
+    FilterSelector,
+    MatchValue,
+    PointStruct,
+    Range,
+    VectorParams,
+)
+
+from app.vtt import Cue
+
+# Fixed namespace so the same (media_file_id, sequence_index) pair always
+# produces the same point ID, across processes and restarts — this is what
+# makes upserting a redelivered message safe rather than a duplicate.
+_ID_NAMESPACE = uuid.UUID("2f3b6a3e-6b8e-4c8e-8f3a-8f3a8f3a8f3a")
+
+
+def _point_id(media_file_id: int, sequence_index: int) -> str:
+    return str(uuid.uuid5(_ID_NAMESPACE, f"{media_file_id}:{sequence_index}"))
+
+
+class CueStore:
+    COLLECTION = "transcript_cues"
+
+    def __init__(self, vector_size: int, url: str | None = None, client: AsyncQdrantClient | None = None):
+        self.client = client or AsyncQdrantClient(url=url)
+        self.vector_size = vector_size
+
+    async def ensure_collection(self) -> None:
+        collections = await self.client.get_collections()
+        if self.COLLECTION in [c.name for c in collections.collections]:
+            return
+        await self.client.create_collection(
+            collection_name=self.COLLECTION,
+            vectors_config=VectorParams(size=self.vector_size, distance=Distance.COSINE),
+        )
+
+    async def existing_indices(self, media_file_id: int) -> set[int]:
+        points, _ = await self.client.scroll(
+            collection_name=self.COLLECTION,
+            scroll_filter=self._media_file_filter(media_file_id),
+            with_payload=True,
+            with_vectors=False,
+            limit=10_000,
+        )
+        return {point.payload["sequence_index"] for point in points}
+
+    async def upsert_cues(self, media_file_id: int, transcode_id: int, cues: list[Cue], vectors: list[list[float]]) -> None:
+        points = [
+            PointStruct(
+                id=_point_id(media_file_id, cue.sequence_index),
+                vector=vector,
+                payload={
+                    "media_file_id": media_file_id,
+                    "transcode_id": transcode_id,
+                    "sequence_index": cue.sequence_index,
+                    "text": cue.text,
+                    "start": cue.start,
+                    "end": cue.end,
+                },
+            )
+            for cue, vector in zip(cues, vectors)
+        ]
+        if points:
+            await self.client.upsert(collection_name=self.COLLECTION, points=points)
+
+    async def trim_to(self, media_file_id: int, cue_count: int) -> None:
+        await self.client.delete(
+            collection_name=self.COLLECTION,
+            points_selector=FilterSelector(
+                filter=Filter(
+                    must=[
+                        FieldCondition(key="media_file_id", match=MatchValue(value=media_file_id)),
+                        FieldCondition(key="sequence_index", range=Range(gte=cue_count)),
+                    ]
+                )
+            ),
+        )
+
+    async def delete_media_file(self, media_file_id: int) -> None:
+        await self.client.delete(
+            collection_name=self.COLLECTION,
+            points_selector=FilterSelector(filter=self._media_file_filter(media_file_id)),
+        )
+
+    def _media_file_filter(self, media_file_id: int) -> Filter:
+        return Filter(must=[FieldCondition(key="media_file_id", match=MatchValue(value=media_file_id))])

@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe Video::Verifier, :video_storage do
+RSpec.describe Video::Verifier, :fake_video_storage do
   let(:seg) { Video::SEGMENT_SECONDS.to_f }
   let(:media_file) { MediaFile.create!(status: "processing") }
   let(:transcode) do
