@@ -5,8 +5,6 @@ from app.embeddings import Embedder
 from app.qdrant_store import CueStore
 from app.vtt import Cue, parse_vtt
 
-EMBED_CONCURRENCY = 8
-
 HttpGet = Callable[[str], Awaitable[str]]
 
 
@@ -36,12 +34,6 @@ async def missing_cues(cues: list[Cue], media_file_id: int, store: CueStore) -> 
 
 
 async def embed_all(cues: list[Cue], embedder: Embedder) -> list[list[float]]:
-    # Starts every cue at once, but the semaphore lets only EMBED_CONCURRENCY
-    # requests be in flight at a time. Vectors come back in the same order as cues.
-    semaphore = asyncio.Semaphore(EMBED_CONCURRENCY)
-
-    async def embed_one(cue: Cue) -> list[float]:
-        async with semaphore:
-            return await embedder.embed(cue.text)
-
-    return await asyncio.gather(*(embed_one(cue) for cue in cues))
+    # Starts every cue at once; the embedder itself limits how many reach
+    # Google at the same time. Vectors come back in the same order as cues.
+    return await asyncio.gather(*(embedder.embed(cue.text) for cue in cues))
