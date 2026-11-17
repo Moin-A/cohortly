@@ -2,24 +2,13 @@ import asyncio
 from contextlib import asynccontextmanager
 
 import aio_pika
-import httpx
 from fastapi import FastAPI
 
 from app import config
-from app.delete import handle_transcript_deleted
 from app.embeddings import Embedder
-from app.events import consume, declare_topology
-from app.ingest import handle_transcript_ready
+from app.messaging.consumers import start_consumers
+from app.messaging.events import declare_topology
 from app.qdrant_store import CueStore
-
-_tasks: list[asyncio.Task] = []
-
-
-async def _fetch(url: str) -> str:
-    async with httpx.AsyncClient(timeout=30) as client:
-        response = await client.get(url)
-        response.raise_for_status()
-        return response.text
 
 
 @asynccontextmanager
@@ -32,20 +21,17 @@ async def lifespan(_app: FastAPI):
     channel = await connection.channel()
     await declare_topology(channel)
 
-    async def ready(body: dict) -> None:
-        await handle_transcript_ready(body, store, embedder, _fetch)
+    consumers = start_consumers(channel, store, embedder)
 
-    async def deleted(body: dict) -> None:
-        await handle_transcript_deleted(body, store)
-
-    _tasks.append(asyncio.create_task(consume(channel, "transcript_ready", ready)))
-    _tasks.append(asyncio.create_task(consume(channel, "transcript_deleted", deleted)))
-
-    yield
-
-    for task in _tasks:
-        task.cancel()
-    await connection.close()
+    try:
+        yield  # the server runs here
+    finally:
+        for task in consumers:
+            task.cancel()
+        # cancel() only requests it; wait for the loops to actually stop
+        # before closing the connection they are using.
+        await asyncio.gather(*consumers, return_exceptions=True)
+        await connection.close()
 
 
 app = FastAPI(title="embeddings-service", lifespan=lifespan)

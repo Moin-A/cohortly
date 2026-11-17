@@ -14,7 +14,7 @@ module Video
     READY_ROUTING_KEY = "transcript.ready"
     DELETED_ROUTING_KEY = "transcript.deleted"
     CONFIRM_TIMEOUT = 10
-    # Must match embeddings-service/app/events.py's RETRY_EXCHANGE exactly:
+    # Must match embeddings-service/app/messaging/events.py's RETRY_EXCHANGE exactly:
     # both sides declare the same queue name, and RabbitMQ rejects a
     # redeclare whose arguments differ from what's already there. Whichever
     # side starts first "wins" the queue's arguments — using the same

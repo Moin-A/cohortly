@@ -51,6 +51,18 @@ class CueStore:
         return {point.payload["sequence_index"] for point in points}
 
     async def upsert_cues(self, media_file_id: int, transcode_id: int, cues: list[Cue], vectors: list[list[float]]) -> None:
+        # Builds one Qdrant point per cue. zip() walks the two lists side by
+        # side — first cue with first vector, second with second — so
+        # `vectors` must be in the same order as `cues`. Same as:
+        #
+        #   points = []
+        #   for i in range(len(cues)):
+        #       points.append(PointStruct(id=..., vector=vectors[i], payload={...cues[i]...}))
+        #
+        # Each cue's sequence_index (its position in the transcript, assigned
+        # by parse_vtt) is stored twice: inside the point's id, so re-saving
+        # the same cue overwrites it instead of duplicating it, and in the
+        # payload, so it can be read back and filtered on.
         points = [
             PointStruct(
                 id=_point_id(media_file_id, cue.sequence_index),

@@ -4,7 +4,7 @@ import json
 import aio_pika
 import pytest
 
-from app.events import MAX_ATTEMPTS, ROUTES, consume, declare_topology
+from app.messaging.events import MAX_ATTEMPTS, ROUTES, consume, declare_topology
 
 AMQP_URL = "amqp://guest:guest@localhost:5672"
 

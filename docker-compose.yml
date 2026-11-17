@@ -35,7 +35,13 @@ services:
     environment:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
       QDRANT_URL: http://qdrant:6333
-      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+      # The service only calls the Gemini API; Rails keeps GOOGLE_API_KEY for
+      # Speech-to-Text. Two keys, because each is restricted to one Google API.
+      GOOGLE_API_KEY: ${GEMINI_API_KEY}
+      # Presigned captions_url values are signed for "localhost" (correct for
+      # Rails and ffmpeg, both on the host machine) — this container needs
+      # the docker-compose service name instead to reach the same server.
+      CAPTIONS_URL_HOST: s3
     depends_on:
       - rabbitmq
       - qdrant

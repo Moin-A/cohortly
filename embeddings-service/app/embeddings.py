@@ -6,7 +6,7 @@ Client = Callable[[str, str], Awaitable[list[float]]]
 
 
 class Embedder:
-    MODEL = "text-embedding-004"
+    MODEL = "gemini-embedding-001"  # text-embedding-004 was retired by Google; confirmed working 2026-10-05
     ENDPOINT = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:embedContent"
 
     def __init__(self, api_key: str, client: Client | None = None):
