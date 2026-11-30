@@ -40,3 +40,13 @@ app = FastAPI(title="embeddings-service", lifespan=lifespan)
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
+
+
+# Returned until retrieval and the Gemini answer are built. The response
+# already has its final shape, so a client can be built against it now.
+PLACEHOLDER_ANSWER = "Search isn't available yet. This is a placeholder answer."
+
+
+@app.post("/media_files/{media_file_id}/search")
+def search(media_file_id: int) -> dict:
+    return {"answer": PLACEHOLDER_ANSWER, "sources": []}

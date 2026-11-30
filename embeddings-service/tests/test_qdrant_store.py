@@ -1,21 +1,8 @@
 import pytest
-from qdrant_client import AsyncQdrantClient
 
 from app.qdrant_store import CueStore
 from app.vtt import Cue
-
-VECTOR_SIZE = 8
-
-
-def vector(seed: float) -> list[float]:
-    return [seed] * VECTOR_SIZE
-
-
-@pytest.fixture
-async def store():
-    store = CueStore(vector_size=VECTOR_SIZE, client=AsyncQdrantClient(location=":memory:"))
-    await store.ensure_collection()
-    yield store
+from qdrant_helpers import vector
 
 
 @pytest.mark.asyncio

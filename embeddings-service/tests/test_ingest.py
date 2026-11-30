@@ -1,15 +1,10 @@
 import pytest
-from qdrant_client import AsyncQdrantClient
 
 from app.ingest import handle_transcript_ready
 from app.qdrant_store import CueStore
+from qdrant_helpers import vector
 
-VECTOR_SIZE = 8
 VTT = "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHi.\n\n00:00:01.000 --> 00:00:02.000\nThere.\n"
-
-
-def vector(seed: float) -> list[float]:
-    return [seed] * VECTOR_SIZE
 
 
 class FakeEmbedder:
@@ -19,13 +14,6 @@ class FakeEmbedder:
     async def embed(self, text: str) -> list[float]:
         self.calls.append(text)
         return vector(len(self.calls))
-
-
-@pytest.fixture
-async def store():
-    store = CueStore(vector_size=VECTOR_SIZE, client=AsyncQdrantClient(location=":memory:"))
-    await store.ensure_collection()
-    yield store
 
 
 async def fetch_vtt(_url: str) -> str:
