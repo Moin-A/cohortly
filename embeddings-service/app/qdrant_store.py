@@ -100,5 +100,17 @@ class CueStore:
             points_selector=FilterSelector(filter=self._media_file_filter(media_file_id)),
         )
 
+    async def search(self, media_file_id: int, vector: list[float], limit: int) -> list[dict]:
+        """The cues of one video closest in meaning to `vector`, best match
+        first. Each is the cue's stored payload plus its cosine `score`."""
+        response = await self.client.query_points(
+            collection_name=self.COLLECTION,
+            query=vector,
+            query_filter=self._media_file_filter(media_file_id),  # never another video's cues
+            limit=limit,
+            with_payload=True,
+        )
+        return [{**point.payload, "score": point.score} for point in response.points]
+
     def _media_file_filter(self, media_file_id: int) -> Filter:
         return Filter(must=[FieldCondition(key="media_file_id", match=MatchValue(value=media_file_id))])

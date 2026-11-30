@@ -2,7 +2,7 @@ import pytest
 
 from app.qdrant_store import CueStore
 from app.vtt import Cue
-from qdrant_helpers import vector
+from qdrant_helpers import axis, vector
 
 
 @pytest.mark.asyncio
@@ -55,3 +55,19 @@ async def test_trim_to_removes_orphaned_higher_indexed_cues(store: CueStore):
 @pytest.mark.asyncio
 async def test_deleting_a_media_file_that_was_never_ingested_is_a_no_op(store: CueStore):
     await store.delete_media_file(999_999)  # must not raise
+
+
+@pytest.mark.asyncio
+async def test_search_returns_the_closest_cues_from_one_video_only(store: CueStore):
+    budget = Cue(sequence_index=0, text="the budget was approved", start=45.2, end=48.1)
+    lunch = Cue(sequence_index=1, text="let's break for lunch", start=50.0, end=52.0)
+    await store.upsert_cues(3, 1, [budget, lunch], [axis(0), axis(1)])
+    # A perfect match, but in a different video, so it must never come back.
+    await store.upsert_cues(4, 1, [Cue(sequence_index=0, text="video 4 budget", start=0.0, end=1.0)], [axis(0)])
+
+    hits = await store.search(3, axis(0), limit=2)
+
+    assert [hit["text"] for hit in hits] == ["the budget was approved", "let's break for lunch"]
+    assert {hit["media_file_id"] for hit in hits} == {3}
+    assert hits[0]["start"] == budget.start
+    assert hits[0]["score"] > hits[1]["score"]
