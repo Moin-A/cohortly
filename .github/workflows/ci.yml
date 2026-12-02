@@ -84,7 +84,7 @@ jobs:
           --health-retries 10
       rabbitmq:
         image: rabbitmq:4
-        ports: [ "5672:5672" ]
+        ports: [ "5673:5672" ] # 5672 is already taken on the Pi
         options: >-
           --health-cmd "rabbitmq-diagnostics -q ping"
           --health-interval 10s
@@ -94,6 +94,7 @@ jobs:
       RAILS_ENV: test
       DB_HOST: 127.0.0.1
       DB_PORT: 5433
+      RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5673
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
