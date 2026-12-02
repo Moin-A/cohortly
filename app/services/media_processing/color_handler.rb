@@ -1,8 +1,5 @@
 module MediaProcessing
-
  class ColorHandler < BaseHandler
-
-
    def handle(context)
       image = Vips::Image.new_from_buffer(context.bytes, "").colourspace(:srgb)
       image = image.flatten if image.has_alpha?
@@ -10,7 +7,5 @@ module MediaProcessing
       context.background_color = format("#%02x%02x%02x", r, g, b)
       super                                   # ← continue the chain
    end
-     
  end
-
 end

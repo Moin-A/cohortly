@@ -13,6 +13,6 @@ RSpec.describe "MediaProcessing image pipeline" do
     expect(image.width * image.height).to be <= ImageNormalizer::PIXEL_BUDGET
 
     # Blurhash step: computed from the normalized bytes.
-    expect(Blurhash.components(context.blurhash)).to eq([4, 4])
+    expect(Blurhash.components(context.blurhash)).to eq([ 4, 4 ])
   end
 end
