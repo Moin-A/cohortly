@@ -1,0 +1,6 @@
+# Recurring jobs, loaded by sidekiq-cron when Sidekiq starts.
+sweep_stuck_transcodes:
+  cron: "*/5 * * * *"
+  class: "SweepStuckTranscodesJob"
+  queue: maintenance
+  active_job: true

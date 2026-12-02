@@ -1,8 +1,19 @@
 Rails.application.routes.draw do
-  devise_for :users
+  devise_for :users, controllers: { sessions: "sessions" }
+
+  # Gives form_with model: media_file a URL to post to (media_files_path).
+  resources :media_files, only: [ :new, :create, :update ]
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
+
+  # Live job dashboard (queues, running jobs, retries, cron). Development only;
+  # production access comes with part 5c, behind an admin check.
+  if Rails.env.development?
+    require "sidekiq/web"
+    require "sidekiq/cron/web"
+    mount Sidekiq::Web, at: "/sidekiq"
+  end
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.

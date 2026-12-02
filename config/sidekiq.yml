@@ -1,0 +1,8 @@
+# One process in development handles every queue. Production worker instances
+# override the queues on the command line (part 5c).
+:concurrency: <%= ENV.fetch("SIDEKIQ_CONCURRENCY", 3) %>
+:queues:
+  - [transcode_priority, 2]
+  - [transcode, 1]
+  - [default, 1]
+  - [maintenance, 1]

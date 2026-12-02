@@ -1,0 +1,6 @@
+<div class="current-user">
+  <%= render "media_files/media", media_file: @media_file %>
+  <span>Signed in as <%= current_user.email %></span>
+  <%= render "shared/file_upload_from", media_file: @media_file %>
+  <%= button_to "Sign out", destroy_user_session_path, method: :delete %>
+</div>

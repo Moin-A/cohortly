@@ -24,6 +24,12 @@
   </head>
 
   <body>
+    <%= render "shared/header" %>
+
+    <header id="user_status">
+      <%= render CurrentUserComponent.new(current_user:) %>
+    </header>
+
     <p class="notice"><%= notice %></p>
     <p class="alert"><%= alert %></p>
 
