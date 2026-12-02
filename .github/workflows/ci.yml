@@ -67,8 +67,33 @@ jobs:
 
   rspec:
     runs-on: self-hosted
+    # The suite needs Postgres, and RabbitMQ for specs tagged :rabbitmq. Each
+    # run gets its own throwaway containers (needs Docker on the runner),
+    # with the same credentials as docker-compose.yml.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: cohortly
+          POSTGRES_PASSWORD: cohortly
+        ports: [ "5433:5432" ]
+        options: >-
+          --health-cmd "pg_isready -U cohortly"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4
+        ports: [ "5672:5672" ]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 10
     env:
       RAILS_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5433
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
