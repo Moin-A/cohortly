@@ -1,0 +1,64 @@
+# Rails web (Puma behind Thruster). Sidekiq, Redis and S3 aren't deployed yet,
+# so pages work but uploads and background jobs don't.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rails-web
+spec:
+  replicas: 1
+  # The container runs db:prepare when it starts (bin/docker-entrypoint).
+  # Recreate stops the old pod first, so two pods never migrate at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: rails-web }
+  template:
+    metadata:
+      labels: { app: rails-web }
+    spec:
+      containers:
+        - name: rails-web
+          image: ghcr.io/moin-a/cohortly # tag comes from kustomization.yaml
+          ports:
+            - containerPort: 8080
+          env:
+            # Thruster listens here. The image's default (80) needs root, and
+            # the container runs as an ordinary user.
+            - name: HTTP_PORT
+              value: "8080"
+            # Both Secrets are created by hand (see k8s/README.md).
+            - name: RAILS_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rails-secrets
+                  key: RAILS_MASTER_KEY
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secrets
+                  key: POSTGRES_PASSWORD
+            # $(POSTGRES_PASSWORD) is filled in by Kubernetes from the line above.
+            - name: DATABASE_URL
+              value: postgres://cohortly:$(POSTGRES_PASSWORD)@postgres:5432
+          # db:prepare runs before the server starts, so give it a few minutes
+          # on a Pi before Kubernetes gives up and restarts the pod.
+          startupProbe:
+            httpGet: { path: /up, port: 8080 }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /up, port: 8080 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /up, port: 8080 }
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rails-web
+spec:
+  selector: { app: rails-web }
+  ports:
+    - port: 80
+      targetPort: 8080

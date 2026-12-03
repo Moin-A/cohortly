@@ -17,7 +17,10 @@ spec:
       services:
         - name: embeddings
           port: 8000
-    # Rails isn't deployed yet. When it is, add a catch-all route:
-    #   match: Host(`www.cohortly.co.in`) && PathPrefix(`/`)  →  rails-web:80
-    # Traefik tries more specific (longer) rules first, so search keeps going to
-    # embeddings.
+    # Everything else goes to Rails. Traefik tries longer rules first, so the
+    # search route above still wins for search requests.
+    - match: Host(`www.cohortly.co.in`) && PathPrefix(`/`)
+      kind: Rule
+      services:
+        - name: rails-web
+          port: 80

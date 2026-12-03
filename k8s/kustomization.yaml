@@ -10,10 +10,15 @@ resources:
   - rabbitmq.yaml
   - qdrant.yaml
   - embeddings.yaml
+  - postgres.yaml
+  - rails.yaml
   - ingress.yaml
 
 # Which image tag the cluster runs. CI's deploy job rewrites newTag after each
-# merge to main; Argo CD then rolls the new image out.
+# merge to main (both images get the same commit tag); Argo CD then rolls the
+# new images out.
 images:
+  - name: ghcr.io/moin-a/cohortly
+    newTag: "not-built-yet"
   - name: ghcr.io/moin-a/cohortly-embeddings
     newTag: "not-built-yet"
