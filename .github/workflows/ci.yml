@@ -159,6 +159,7 @@ jobs:
     env:
       GOOGLE_API_KEY: test-key # the tests never call Google
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      PYTHONDONTWRITEBYTECODE: "1" # no __pycache__ in the shared checkout
     defaults:
       run:
         working-directory: embeddings-service
@@ -170,7 +171,15 @@ jobs:
         run: pip install --no-cache-dir -r requirements.txt
 
       - name: Run pytest
-        run: python -m pytest -q
+        run: python -m pytest -q -p no:cacheprovider
+
+      # The container runs as root, so files it wrote in the checkout are
+      # root-owned and the next job (running as the runner's user) can't delete
+      # them. Give them back to whoever owns the workspace folder.
+      - name: Return checkout to the runner's user
+        if: always()
+        working-directory: .
+        run: chown -R "$(stat -c %u:%g ..)" .
 
   # Runs only after a merge to main, once every check above has passed.
   # Builds the image, pushes it, and records its tag in k8s/kustomization.yaml.
