@@ -10,14 +10,7 @@ resources:
   - rabbitmq.yaml
   - qdrant.yaml
   - embeddings.yaml
-  - gateway.yaml
-
-# Builds a ConfigMap from nginx.conf. Kustomize adds a hash of the file to its
-# name, so editing nginx.conf changes the name and restarts the gateway pods.
-configMapGenerator:
-  - name: gateway-config
-    files:
-      - nginx.conf
+  - ingress.yaml
 
 # Which image tag the cluster runs. CI's deploy job rewrites newTag after each
 # merge to main; Argo CD then rolls the new image out.

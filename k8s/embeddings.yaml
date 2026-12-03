@@ -38,7 +38,7 @@ spec:
             initialDelaySeconds: 20
             periodSeconds: 20
 ---
-# Cluster-internal only: reached through the gateway, never directly.
+# Cluster-internal: the outside world reaches it only through Traefik (ingress.yaml).
 apiVersion: v1
 kind: Service
 metadata:

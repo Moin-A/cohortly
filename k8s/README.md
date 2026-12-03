@@ -1,7 +1,7 @@
 # Kubernetes (production)
 
-What runs in the cluster today: the nginx **gateway**, the **embeddings**
-service, **RabbitMQ** and **Qdrant**. Rails, Sidekiq, Postgres, Redis and S3 are
+What runs in the cluster today: the **embeddings** service, **RabbitMQ** and
+**Qdrant**, reached through the Pi's **Traefik**. Rails, Sidekiq, Postgres, Redis and S3 are
 added later, one at a time.
 
 ## How a deploy works
@@ -25,10 +25,11 @@ makes the cluster match it.
 |---|---|
 | `kustomization.yaml` | the list of files to apply, the namespace, and which image tag to run |
 | `namespace.yaml` | the `cohortly` namespace everything lives in |
-| `gateway.yaml` + `nginx.conf` | nginx routing `/media_files/{id}/search` to embeddings |
+| `ingress.yaml` | Traefik routes for Cohortly's domain: `/media_files/{id}/search` → embeddings |
 | `embeddings.yaml` | the Python service |
 | `rabbitmq.yaml`, `qdrant.yaml` | backing services, each with its own disk |
 | `../argocd/application.yaml` | tells Argo CD to watch `k8s/` on `main` |
+| `../argocd/webhook-route.yaml` | Traefik route for `/api/webhook` → Argo CD (applied by hand) |
 
 See what Kustomize produces (exactly what Argo CD applies):
 
@@ -38,14 +39,16 @@ kubectl kustomize k8s
 
 ## One-time setup on the Pi
 
-**1. Install k3s without Traefik**, so the nginx gateway can use port 80:
+**1. k3s.** The Pi already runs k3s with its bundled Traefik, which serves the
+other apps on ports 80/443. Keep Traefik: Cohortly is reached through it (see
+`ingress.yaml`), so don't reinstall k3s. Check the cluster is up:
 
 ```
-curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable traefik" sh -
-sudo k3s kubectl get nodes            # should show the Pi as Ready
+kubectl get nodes                      # the Pi should be Ready
+kubectl -n kube-system get svc traefik # Traefik is running
 ```
 
-To use plain `kubectl` as your user:
+If `kubectl` doesn't work as your user yet:
 
 ```
 mkdir -p ~/.kube
@@ -53,7 +56,8 @@ sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
 sudo chown "$USER" ~/.kube/config
 ```
 
-**2. Install Argo CD:**
+**2. Argo CD.** Skip this if it's already installed (`kubectl get ns argocd`);
+Cohortly is then just one more Application in it. Otherwise:
 
 ```
 kubectl create namespace argocd
@@ -89,10 +93,16 @@ credentials to pull private ones.)
 Without this, Argo CD checks GitHub every 3 minutes. With it, GitHub tells Argo
 CD about each push, and the sync starts within seconds.
 
-The gateway forwards only `/api/webhook` to Argo CD (see `nginx.conf`), so the
-Pi's gateway must be reachable from the internet over HTTPS, e.g. with a
-Cloudflare Tunnel pointing at the Pi's port 80, or port forwarding plus a
-domain and certificate.
+Traefik sends only `/api/webhook` on Cohortly's hostname to Argo CD (see
+`argocd/webhook-route.yaml`), so Cohortly's hostname must be reachable from the
+internet over HTTPS, e.g. with a Cloudflare Tunnel pointing at the Pi's Traefik
+(port 80), or port forwarding plus a domain and certificate.
+
+**0. Add the route** (once; set the real hostname in the file first):
+
+```
+kubectl apply -f argocd/webhook-route.yaml
+```
 
 **1. Pick a webhook secret and give it to Argo CD:**
 
@@ -120,7 +130,8 @@ Argo CD, so the public path can't be used to trigger syncs by anyone else.
 ```
 kubectl -n cohortly get pods
 kubectl -n cohortly logs deploy/embeddings
-curl -X POST http://<pi-ip>/media_files/3/search \
+# Traefik picks the app by hostname, so send Cohortly's (from ingress.yaml):
+curl -X POST http://<pi-ip>/media_files/3/search -H 'Host: <cohortly-domain>' \
   -H 'Content-Type: application/json' -d '{"query": "budget"}'
 ```
 
