@@ -16,4 +16,4 @@ resources:
 # merge to main; Argo CD then rolls the new image out.
 images:
   - name: ghcr.io/moin-a/cohortly-embeddings
-    newTag: "not-built-yet"
+    newTag: "6562eb226a9a05dfd26ada560a032eea8188550d"
