@@ -1,0 +1,6 @@
+# A namespace is a folder for cluster objects: everything for this app lives in
+# "cohortly", apart from Argo CD itself.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cohortly

@@ -1,0 +1,21 @@
+# Tells Argo CD what to deploy: the k8s/ folder of this repo, on main.
+# Applied once by hand (kubectl apply -f argocd/application.yaml); from then on
+# Argo CD keeps the cluster matching k8s/ by itself.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cohortly
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Moin-A/cohortly.git
+    targetRevision: main
+    path: k8s # has a kustomization.yaml, so Argo CD runs Kustomize on it
+  destination:
+    server: https://kubernetes.default.svc # the cluster Argo CD runs in
+    namespace: cohortly
+  syncPolicy:
+    automated:
+      prune: true # delete objects removed from k8s/
+      selfHeal: true # undo changes made to the cluster by hand

@@ -1,0 +1,50 @@
+# RabbitMQ: carries transcript.ready / transcript.deleted from Rails to the
+# embeddings service. A StatefulSet (not a Deployment) because it keeps data on
+# disk and needs a stable hostname (rabbitmq-0) for that data to stay valid.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rabbitmq
+spec:
+  serviceName: rabbitmq
+  replicas: 1
+  selector:
+    matchLabels: { app: rabbitmq }
+  template:
+    metadata:
+      labels: { app: rabbitmq }
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:4-management
+          ports:
+            - containerPort: 5672 # AMQP
+            - containerPort: 15672 # management UI (cluster-internal)
+          readinessProbe:
+            exec: { command: [ "rabbitmq-diagnostics", "-q", "ping" ] }
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
+  # One disk per pod, kept when the pod restarts (k3s: on the node's disk).
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ ReadWriteOnce ]
+        resources:
+          requests:
+            storage: 1Gi
+---
+# A Service gives pods a stable name: other pods connect to "rabbitmq:5672".
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq
+spec:
+  selector: { app: rabbitmq }
+  ports:
+    - name: amqp
+      port: 5672
+    - name: management
+      port: 15672

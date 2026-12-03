@@ -1,0 +1,49 @@
+# The Python embeddings service: consumes transcript events from RabbitMQ and
+# serves POST /media_files/{id}/search. Stateless, so a Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: embeddings
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: embeddings }
+  template:
+    metadata:
+      labels: { app: embeddings }
+    spec:
+      containers:
+        - name: embeddings
+          image: ghcr.io/moin-a/cohortly-embeddings # tag comes from kustomization.yaml
+          ports:
+            - containerPort: 8000
+          env:
+            - name: RABBITMQ_URL
+              value: amqp://guest:guest@rabbitmq:5672
+            - name: QDRANT_URL
+              value: http://qdrant:6333
+            # The Gemini key, from a Secret created by hand (see k8s/README.md).
+            - name: GOOGLE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: embeddings-secrets
+                  key: GEMINI_API_KEY
+          # Not sent traffic until /health answers. If RabbitMQ isn't up yet the
+          # app exits at startup and Kubernetes simply restarts it.
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+---
+# Cluster-internal: the outside world reaches it only through Traefik (ingress.yaml).
+apiVersion: v1
+kind: Service
+metadata:
+  name: embeddings
+spec:
+  selector: { app: embeddings }
+  ports:
+    - port: 8000

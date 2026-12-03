@@ -1,0 +1,31 @@
+# Lets GitHub's push webhook reach Argo CD on Cohortly's hostname, so a merge
+# deploys within seconds instead of waiting for Argo CD's 3-minute poll. Only
+# /api/webhook is exposed: the dashboard and API stay private
+# (kubectl port-forward). Argo CD rejects webhook calls without the secret.
+#
+# Lives in the argocd namespace (a route can only point at Services in its own
+# namespace), so it's applied once by hand, like application.yaml:
+#   kubectl apply -f argocd/webhook-route.yaml
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: argocd-self-signed
+  namespace: argocd
+spec:
+  insecureSkipVerify: true # argocd-server's own self-signed cert, inside the cluster
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: argocd-webhook
+  namespace: argocd
+spec:
+  entryPoints: [ web ]
+  routes:
+    - match: Host(`www.cohortly.co.in`) && Path(`/api/webhook`) # same host as k8s/ingress.yaml
+      kind: Rule
+      services:
+        - name: argocd-server
+          port: 443
+          scheme: https
+          serversTransport: argocd-self-signed

@@ -1,0 +1,154 @@
+# Kubernetes (production)
+
+What runs in the cluster today: the **embeddings** service, **RabbitMQ** and
+**Qdrant**, reached through the Pi's **Traefik**. Rails, Sidekiq, Postgres, Redis and S3 are
+added later, one at a time.
+
+## How a deploy works
+
+```
+merge to main
+  → CI checks pass (scan_ruby, scan_js, lint, rspec, pytest)
+  → CI deploy job: build the embeddings image (arm64, on the Pi runner)
+                   push it to ghcr.io/moin-a/cohortly-embeddings:<commit>
+                   write that tag into k8s/kustomization.yaml, commit to main
+  → Argo CD (in the cluster) notices k8s/ changed, runs Kustomize on it,
+    and applies the result: the embeddings pod restarts on the new image
+```
+
+CI never talks to the cluster. Git is the record of what should run, and Argo CD
+makes the cluster match it.
+
+## The files
+
+| File | What it is |
+|---|---|
+| `kustomization.yaml` | the list of files to apply, the namespace, and which image tag to run |
+| `namespace.yaml` | the `cohortly` namespace everything lives in |
+| `ingress.yaml` | Traefik routes for Cohortly's domain: `/media_files/{id}/search` → embeddings |
+| `embeddings.yaml` | the Python service |
+| `rabbitmq.yaml`, `qdrant.yaml` | backing services, each with its own disk |
+| `../argocd/application.yaml` | tells Argo CD to watch `k8s/` on `main` |
+| `../argocd/webhook-route.yaml` | Traefik route for `/api/webhook` → Argo CD (applied by hand) |
+
+See what Kustomize produces (exactly what Argo CD applies):
+
+```
+kubectl kustomize k8s
+```
+
+## One-time setup on the Pi
+
+**1. k3s.** The Pi already runs k3s with its bundled Traefik, which serves the
+other apps on ports 80/443. Keep Traefik: Cohortly is reached through it (see
+`ingress.yaml`), so don't reinstall k3s. Check the cluster is up:
+
+```
+kubectl get nodes                      # the Pi should be Ready
+kubectl -n kube-system get svc traefik # Traefik is running
+```
+
+If `kubectl` doesn't work as your user yet:
+
+```
+mkdir -p ~/.kube
+sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+sudo chown "$USER" ~/.kube/config
+```
+
+**2. Argo CD.** Skip this if it's already installed (`kubectl get ns argocd`);
+Cohortly is then just one more Application in it. Otherwise:
+
+```
+kubectl create namespace argocd
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl -n argocd get pods            # wait until all are Running
+```
+
+**3. Create the secret** (never committed; replace the value with the real
+Gemini key from `.env`'s `GEMINI_API_KEY`):
+
+```
+kubectl create namespace cohortly
+kubectl -n cohortly create secret generic embeddings-secrets \
+  --from-literal=GEMINI_API_KEY='paste-the-key-here'
+```
+
+**4. Point Argo CD at this repo:**
+
+```
+kubectl apply -f argocd/application.yaml
+```
+
+Argo CD now creates everything in `k8s/`. Until the first deploy has pushed an
+image, the embeddings pod shows `ImagePullBackOff`; that's expected.
+
+**5. Make the image public** after the first deploy job has run: on GitHub,
+open your profile → Packages → `cohortly-embeddings` → Package settings →
+Change visibility → Public. (New packages start private, and the cluster has no
+credentials to pull private ones.)
+
+## Instant deploys (GitHub webhook)
+
+Without this, Argo CD checks GitHub every 3 minutes. With it, GitHub tells Argo
+CD about each push, and the sync starts within seconds.
+
+Traefik sends only `/api/webhook` on Cohortly's hostname to Argo CD (see
+`argocd/webhook-route.yaml`), so Cohortly's hostname must be reachable from the
+internet over HTTPS, e.g. with a Cloudflare Tunnel pointing at the Pi's Traefik
+(port 80), or port forwarding plus a domain and certificate.
+
+**0. Add the route** (once; set the real hostname in the file first):
+
+```
+kubectl apply -f argocd/webhook-route.yaml
+```
+
+**1. Pick a webhook secret and give it to Argo CD:**
+
+```
+SECRET=$(openssl rand -hex 20); echo "$SECRET"     # keep this for step 2
+kubectl -n argocd patch secret argocd-secret \
+  -p "{\"stringData\": {\"webhook.github.secret\": \"$SECRET\"}}"
+```
+
+**2. Add the webhook on GitHub:** repo → Settings → Webhooks → Add webhook
+
+| Field | Value |
+|---|---|
+| Payload URL | `https://www.cohortly.co.in/api/webhook` |
+| Content type | `application/json` |
+| Secret | the value from step 1 |
+| Events | Just the push event |
+
+GitHub sends a test ping when you save; a green tick under Recent Deliveries
+means Argo CD received it. Requests without the right secret are rejected by
+Argo CD, so the public path can't be used to trigger syncs by anyone else.
+
+## Checking on it
+
+```
+kubectl -n cohortly get pods
+kubectl -n cohortly logs deploy/embeddings
+# Traefik picks the app by hostname, so send Cohortly's (from ingress.yaml):
+curl -X POST http://<pi-ip>/media_files/3/search -H 'Host: www.cohortly.co.in' \
+  -H 'Content-Type: application/json' -d '{"query": "budget"}'
+```
+
+Argo CD's dashboard:
+
+```
+kubectl -n argocd port-forward svc/argocd-server 8080:443
+# open https://localhost:8080 — user "admin", password from:
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+```
+
+## Adding a service later
+
+1. Write its YAML in `k8s/` (a Deployment or StatefulSet, plus a Service).
+2. Add the file to `resources:` in `kustomization.yaml`.
+3. If CI builds its image, add it to `images:` and to the deploy job.
+4. Merge to `main`. Argo CD applies it.
+
+Don't change the cluster with `kubectl apply` or `kubectl edit` directly:
+Argo CD's self-heal puts it back to what git says.
