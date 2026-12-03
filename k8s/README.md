@@ -116,7 +116,7 @@ kubectl -n argocd patch secret argocd-secret \
 
 | Field | Value |
 |---|---|
-| Payload URL | `https://<your-public-address>/api/webhook` |
+| Payload URL | `https://www.cohortly.co.in/api/webhook` |
 | Content type | `application/json` |
 | Secret | the value from step 1 |
 | Events | Just the push event |
@@ -131,7 +131,7 @@ Argo CD, so the public path can't be used to trigger syncs by anyone else.
 kubectl -n cohortly get pods
 kubectl -n cohortly logs deploy/embeddings
 # Traefik picks the app by hostname, so send Cohortly's (from ingress.yaml):
-curl -X POST http://<pi-ip>/media_files/3/search -H 'Host: <cohortly-domain>' \
+curl -X POST http://<pi-ip>/media_files/3/search -H 'Host: www.cohortly.co.in' \
   -H 'Content-Type: application/json' -d '{"query": "budget"}'
 ```
 

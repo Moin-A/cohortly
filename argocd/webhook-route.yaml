@@ -22,7 +22,7 @@ metadata:
 spec:
   entryPoints: [ web ]
   routes:
-    - match: Host(`cohortly.example.com`) && Path(`/api/webhook`) # placeholder host, see k8s/ingress.yaml
+    - match: Host(`www.cohortly.co.in`) && Path(`/api/webhook`) # same host as k8s/ingress.yaml
       kind: Rule
       services:
         - name: argocd-server

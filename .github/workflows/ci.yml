@@ -145,10 +145,12 @@ jobs:
 
   pytest:
     runs-on: self-hosted
+    # Runs inside the same image as embeddings-service/Dockerfile.
+    # actions/setup-python has no arm64 build for the Pi's Debian 13.
+    container: python:3.12-slim
     services:
       rabbitmq:
-        image: rabbitmq:4
-        ports: [ "5673:5672" ] # 5672 is already taken on the Pi
+        image: rabbitmq:4 # reached by name from the job container, no host port
         options: >-
           --health-cmd "rabbitmq-diagnostics -q ping"
           --health-interval 10s
@@ -156,7 +158,7 @@ jobs:
           --health-retries 10
     env:
       GOOGLE_API_KEY: test-key # the tests never call Google
-      RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5673
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
     defaults:
       run:
         working-directory: embeddings-service
@@ -164,18 +166,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12" # matches embeddings-service/Dockerfile
-
       - name: Install dependencies
-        run: |
-          python -m venv .venv
-          .venv/bin/pip install -r requirements.txt
+        run: pip install --no-cache-dir -r requirements.txt
 
       - name: Run pytest
-        run: .venv/bin/python -m pytest -q
+        run: python -m pytest -q
 
   # Runs only after a merge to main, once every check above has passed.
   # Builds the image, pushes it, and records its tag in k8s/kustomization.yaml.
