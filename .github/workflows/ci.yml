@@ -145,27 +145,69 @@ jobs:
 
   pytest:
     runs-on: self-hosted
+    services:
+      rabbitmq:
+        image: rabbitmq:4
+        ports: [ "5673:5672" ] # 5672 is already taken on the Pi
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 10
+    env:
+      GOOGLE_API_KEY: test-key # the tests never call Google
+      RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5673
     defaults:
       run:
-        working-directory: chat_service
+        working-directory: embeddings-service
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
 
       - name: Set up Python
-        if: hashFiles('chat_service/requirements.txt') != ''
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: chat_service/requirements.txt
+          python-version: "3.12" # matches embeddings-service/Dockerfile
 
       - name: Install dependencies
-        if: hashFiles('chat_service/requirements.txt') != ''
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pytest
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
 
       - name: Run pytest
-        if: hashFiles('chat_service/requirements.txt') != ''
-        run: pytest -q
+        run: .venv/bin/python -m pytest -q
+
+  # Runs only after a merge to main, once every check above has passed.
+  # Builds the image, pushes it, and records its tag in k8s/kustomization.yaml.
+  # Argo CD (in the cluster) sees that commit and rolls the new image out:
+  # CI never talks to the cluster.
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ scan_ruby, scan_js, lint, rspec, pytest ]
+    runs-on: self-hosted
+    permissions:
+      contents: write # push the tag commit
+      packages: write # push to ghcr.io
+    env:
+      IMAGE: ghcr.io/moin-a/cohortly-embeddings
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # The Pi is ARM, so this builds an arm64 image natively.
+      - name: Build and push the embeddings image
+        run: |
+          docker build -t "$IMAGE:${{ github.sha }}" embeddings-service
+          docker push "$IMAGE:${{ github.sha }}"
+
+      # Kustomize's images: list decides which tag the cluster runs.
+      - name: Point k8s/ at the new image
+        run: |
+          sed -i "s|^\(    newTag:\).*|\1 \"${{ github.sha }}\"|" k8s/kustomization.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy embeddings ${{ github.sha }} [skip ci]"
+          git push origin HEAD:main

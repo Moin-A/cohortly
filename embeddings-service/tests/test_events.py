@@ -1,12 +1,14 @@
 import asyncio
 import json
+import os
 
 import aio_pika
 import pytest
 
 from app.messaging.events import MAX_ATTEMPTS, ROUTES, consume, declare_topology
 
-AMQP_URL = "amqp://guest:guest@localhost:5672"
+# CI points this at its own broker; locally it defaults to docker compose's.
+AMQP_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@localhost:5672")
 
 
 async def _purge_all(channel):

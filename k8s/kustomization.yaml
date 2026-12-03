@@ -1,0 +1,26 @@
+# Kustomize entry point: Argo CD runs the equivalent of `kubectl apply -k k8s/`.
+# Every file the cluster should have is listed under resources.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: cohortly # applied to everything below
+
+resources:
+  - namespace.yaml
+  - rabbitmq.yaml
+  - qdrant.yaml
+  - embeddings.yaml
+  - gateway.yaml
+
+# Builds a ConfigMap from nginx.conf. Kustomize adds a hash of the file to its
+# name, so editing nginx.conf changes the name and restarts the gateway pods.
+configMapGenerator:
+  - name: gateway-config
+    files:
+      - nginx.conf
+
+# Which image tag the cluster runs. CI's deploy job rewrites newTag after each
+# merge to main; Argo CD then rolls the new image out.
+images:
+  - name: ghcr.io/moin-a/cohortly-embeddings
+    newTag: "not-built-yet"
