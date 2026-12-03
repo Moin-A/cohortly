@@ -194,6 +194,7 @@ jobs:
       packages: write # push to ghcr.io
     env:
       IMAGE: ghcr.io/moin-a/cohortly-embeddings
+      RAILS_IMAGE: ghcr.io/moin-a/cohortly
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -207,11 +208,17 @@ jobs:
           docker build -t "$IMAGE:${{ github.sha }}" embeddings-service
           docker push "$IMAGE:${{ github.sha }}"
 
-      # Kustomize's images: list decides which tag the cluster runs.
+      - name: Build and push the Rails image
+        run: |
+          docker build -t "$RAILS_IMAGE:${{ github.sha }}" .
+          docker push "$RAILS_IMAGE:${{ github.sha }}"
+
+      # Kustomize's images: list decides which tag the cluster runs. This sets
+      # every image there to this commit; both were just built from it.
       - name: Point k8s/ at the new image
         run: |
           sed -i "s|^\(    newTag:\).*|\1 \"${{ github.sha }}\"|" k8s/kustomization.yaml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Deploy embeddings ${{ github.sha }} [skip ci]"
+          git commit -am "Deploy ${{ github.sha }} [skip ci]"
           git push origin HEAD:main

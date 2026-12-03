@@ -1,19 +1,21 @@
 # Kubernetes (production)
 
-What runs in the cluster today: the **embeddings** service, **RabbitMQ** and
-**Qdrant**, reached through the Pi's **Traefik**. Rails, Sidekiq, Postgres, Redis and S3 are
-added later, one at a time.
+What runs in the cluster today: **Rails web** with **Postgres**, the
+**embeddings** service, **RabbitMQ** and **Qdrant**, reached through the Pi's
+**Traefik** at https://www.cohortly.co.in. Sidekiq, Redis and S3 are added
+later, so pages work but uploads and background jobs don't yet.
 
 ## How a deploy works
 
 ```
 merge to main
   → CI checks pass (scan_ruby, scan_js, lint, rspec, pytest)
-  → CI deploy job: build the embeddings image (arm64, on the Pi runner)
-                   push it to ghcr.io/moin-a/cohortly-embeddings:<commit>
+  → CI deploy job: build both images (arm64, on the Pi runner)
+                   push ghcr.io/moin-a/cohortly-embeddings:<commit>
+                   and  ghcr.io/moin-a/cohortly:<commit> (Rails)
                    write that tag into k8s/kustomization.yaml, commit to main
   → Argo CD (in the cluster) notices k8s/ changed, runs Kustomize on it,
-    and applies the result: the embeddings pod restarts on the new image
+    and applies the result: the pods restart on the new images
 ```
 
 CI never talks to the cluster. Git is the record of what should run, and Argo CD
@@ -25,7 +27,9 @@ makes the cluster match it.
 |---|---|
 | `kustomization.yaml` | the list of files to apply, the namespace, and which image tag to run |
 | `namespace.yaml` | the `cohortly` namespace everything lives in |
-| `ingress.yaml` | Traefik routes for Cohortly's domain: `/media_files/{id}/search` → embeddings |
+| `ingress.yaml` | Traefik routes for Cohortly's domain: `/media_files/{id}/search` → embeddings, everything else → Rails |
+| `rails.yaml` | Rails web; runs `db:prepare` when it starts |
+| `postgres.yaml` | Postgres for Rails, with its own disk |
 | `embeddings.yaml` | the Python service |
 | `rabbitmq.yaml`, `qdrant.yaml` | backing services, each with its own disk |
 | `../argocd/application.yaml` | tells Argo CD to watch `k8s/` on `main` |
@@ -65,14 +69,26 @@ kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/st
 kubectl -n argocd get pods            # wait until all are Running
 ```
 
-**3. Create the secret** (never committed; replace the value with the real
-Gemini key from `.env`'s `GEMINI_API_KEY`):
+**3. Create the secrets** (never committed):
 
 ```
 kubectl create namespace cohortly
+
+# The Gemini key: the GEMINI_API_KEY line in .env
 kubectl -n cohortly create secret generic embeddings-secrets \
   --from-literal=GEMINI_API_KEY='paste-the-key-here'
+
+# Rails: the contents of config/master.key
+kubectl -n cohortly create secret generic rails-secrets \
+  --from-literal=RAILS_MASTER_KEY='paste-the-key-here'
+
+# Postgres: any new password. Hex only, because it goes inside DATABASE_URL.
+kubectl -n cohortly create secret generic postgres-secrets \
+  --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
 ```
+
+Postgres sets its password only the first time it starts on an empty disk, so
+create `postgres-secrets` before Argo CD first syncs, and don't change it later.
 
 **4. Point Argo CD at this repo:**
 
@@ -81,11 +97,11 @@ kubectl apply -f argocd/application.yaml
 ```
 
 Argo CD now creates everything in `k8s/`. Until the first deploy has pushed an
-image, the embeddings pod shows `ImagePullBackOff`; that's expected.
+image, the embeddings and rails-web pods show `ImagePullBackOff`; that's expected.
 
-**5. Make the image public** after the first deploy job has run: on GitHub,
+**5. Make the images public** after the first deploy job has run: on GitHub,
 open your profile → Packages → `cohortly-embeddings` → Package settings →
-Change visibility → Public. (New packages start private, and the cluster has no
+Change visibility → Public. Do the same for `cohortly` (Rails). (New packages start private, and the cluster has no
 credentials to pull private ones.)
 
 ## Instant deploys (GitHub webhook)
