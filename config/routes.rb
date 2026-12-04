@@ -7,13 +7,15 @@ Rails.application.routes.draw do
 
   mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
 
-  # Live job dashboard (queues, running jobs, retries, cron). Development only;
-  # production access comes with part 5c, behind an admin check.
-  if Rails.env.development?
-    require "sidekiq/web"
-    require "sidekiq/cron/web"
-    mount Sidekiq::Web, at: "/sidekiq"
+  # Live job dashboard (queues, running jobs, retries, cron). Open in
+  # development; elsewhere it asks for the username and password in
+  # SidekiqWebAuth.
+  require "sidekiq/web"
+  require "sidekiq/cron/web"
+  unless Rails.env.development?
+    Sidekiq::Web.use(Rack::Auth::Basic, "Sidekiq") { |user, password| SidekiqWebAuth.valid?(user, password) }
   end
+  mount Sidekiq::Web, at: "/sidekiq"
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.
