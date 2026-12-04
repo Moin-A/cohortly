@@ -1,5 +1,15 @@
-# Rails web (Puma behind Thruster). Sidekiq, Redis and S3 aren't deployed yet,
-# so pages work but uploads and background jobs don't.
+# Rails web (Puma behind Thruster) and the Sidekiq worker. Both run the same
+# image with the same settings.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rails-config
+data:
+  # For now this borrows reptrack's Redis (reptrack and notif use db 0, so
+  # Cohortly takes db 2). Give Cohortly its own Redis later by changing this.
+  REDIS_URL: redis://redis.reptrack.svc.cluster.local:6379/2
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -40,6 +50,15 @@ spec:
             # $(POSTGRES_PASSWORD) is filled in by Kubernetes from the line above.
             - name: DATABASE_URL
               value: postgres://cohortly:$(POSTGRES_PASSWORD)@postgres:5432
+            - name: REDIS_URL
+              valueFrom: { configMapKeyRef: { name: rails-config, key: REDIS_URL } }
+            - name: RABBITMQ_URL
+              valueFrom: { configMapKeyRef: { name: rails-config, key: RABBITMQ_URL } }
+          # S3 runs outside this repo (a RustFS container on the Pi). Where it is
+          # and its keys come from a Secret made by hand: S3_ENDPOINT,
+          # S3_ACCESS_KEY, S3_SECRET_KEY (see k8s/README.md).
+          envFrom:
+            - secretRef: { name: s3-secrets }
           # db:prepare runs before the server starts, so give it a few minutes
           # on a Pi before Kubernetes gives up and restarts the pod.
           startupProbe:
@@ -62,3 +81,44 @@ spec:
   ports:
     - port: 80
       targetPort: 8080
+---
+# Runs the background jobs (transcoding, transcripts, the stuck-transcode
+# sweeper). No db:prepare here: rails-web owns migrations.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sidekiq
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: sidekiq }
+  template:
+    metadata:
+      labels: { app: sidekiq }
+    spec:
+      containers:
+        - name: sidekiq
+          image: ghcr.io/moin-a/cohortly # tag comes from kustomization.yaml
+          command: [ "bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml" ]
+          env:
+            - name: RAILS_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rails-secrets
+                  key: RAILS_MASTER_KEY
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secrets
+                  key: POSTGRES_PASSWORD
+            - name: DATABASE_URL
+              value: postgres://cohortly:$(POSTGRES_PASSWORD)@postgres:5432
+            - name: REDIS_URL
+              valueFrom: { configMapKeyRef: { name: rails-config, key: REDIS_URL } }
+            - name: RABBITMQ_URL
+              valueFrom: { configMapKeyRef: { name: rails-config, key: RABBITMQ_URL } }
+          # S3 runs outside this repo (a RustFS container on the Pi). Where it is
+          # and its keys come from a Secret made by hand: S3_ENDPOINT,
+          # S3_ACCESS_KEY, S3_SECRET_KEY (see k8s/README.md).
+          envFrom:
+            - secretRef: { name: s3-secrets }

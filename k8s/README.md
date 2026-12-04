@@ -1,9 +1,11 @@
 # Kubernetes (production)
 
-What runs in the cluster today: **Rails web** with **Postgres**, the
-**embeddings** service, **RabbitMQ** and **Qdrant**, reached through the Pi's
-**Traefik** at https://www.cohortly.co.in. Sidekiq, Redis and S3 are added
-later, so pages work but uploads and background jobs don't yet.
+What runs in the cluster today: **Rails web** and its **Sidekiq** worker with
+**Postgres**, the **embeddings** service, **RabbitMQ** and **Qdrant**, reached
+through the Pi's **Traefik** at https://www.cohortly.co.in. Sidekiq borrows
+reptrack's Redis for now (db 2, set in `rails.yaml`'s `rails-config`). S3 (RustFS) runs
+outside this repo as its own container on the Pi; Rails finds it through the
+`s3-secrets` Secret.
 
 ## How a deploy works
 
@@ -28,7 +30,7 @@ makes the cluster match it.
 | `kustomization.yaml` | the list of files to apply, the namespace, and which image tag to run |
 | `namespace.yaml` | the `cohortly` namespace everything lives in |
 | `ingress.yaml` | Traefik routes for Cohortly's domain: `/media_files/{id}/search` → embeddings, everything else → Rails |
-| `rails.yaml` | Rails web; runs `db:prepare` when it starts |
+| `rails.yaml` | Rails web (runs `db:prepare` when it starts), the Sidekiq worker, and their shared settings |
 | `postgres.yaml` | Postgres for Rails, with its own disk |
 | `embeddings.yaml` | the Python service |
 | `rabbitmq.yaml`, `qdrant.yaml` | backing services, each with its own disk |
@@ -85,6 +87,20 @@ kubectl -n cohortly create secret generic rails-secrets \
 # Postgres: any new password. Hex only, because it goes inside DATABASE_URL.
 kubectl -n cohortly create secret generic postgres-secrets \
   --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+
+# S3: where the RustFS container is, and its keys. The endpoint must be the
+# public address, because the browser and ffmpeg load presigned URLs built on it.
+kubectl -n cohortly create secret generic s3-secrets \
+  --from-literal=S3_ENDPOINT='https://media.cohortly.co.in' \
+  --from-literal=S3_ACCESS_KEY='the RustFS access key' \
+  --from-literal=S3_SECRET_KEY='the RustFS secret key'
+```
+
+Rails and Sidekiq don't start until `s3-secrets` exists. After the first
+deploy, create the bucket once:
+
+```
+kubectl -n cohortly exec deploy/rails-web -- ./bin/rails video_storage:setup
 ```
 
 Postgres sets its password only the first time it starts on an empty disk, so
