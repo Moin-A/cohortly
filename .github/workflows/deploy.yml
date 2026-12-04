@@ -1,0 +1,67 @@
+name: Deploy
+
+# Builds both images from a commit, pushes them, and records their tag in
+# k8s/kustomization.yaml on main. Argo CD (in the cluster) sees that commit and
+# rolls the new images out: CI never talks to the cluster.
+#
+# Runs two ways:
+# - from ci.yml, after a merge to main once every check has passed;
+# - by hand: Actions → Deploy → Run workflow, then pick a branch. That deploys
+#   the branch's code without running the checks. Only the images change: the
+#   cluster keeps main's k8s/ manifests, and the next merge to main deploys
+#   main again.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+# One deploy at a time, so two tag commits never race each other onto main.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    permissions:
+      contents: write # push the tag commit to main
+      packages: write # push to ghcr.io
+    env:
+      IMAGE: ghcr.io/moin-a/cohortly-embeddings
+      RAILS_IMAGE: ghcr.io/moin-a/cohortly
+      TAG: ${{ github.sha }}
+    steps:
+      - name: Checkout the commit to deploy
+        uses: actions/checkout@v6
+
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # The Pi is ARM, so these build arm64 images natively.
+      - name: Build and push the embeddings image
+        run: |
+          docker build -t "$IMAGE:$TAG" embeddings-service
+          docker push "$IMAGE:$TAG"
+
+      - name: Build and push the Rails image
+        run: |
+          docker build -t "$RAILS_IMAGE:$TAG" .
+          docker push "$RAILS_IMAGE:$TAG"
+
+      # Argo CD watches main, so the tag always goes there, even when the code
+      # came from another branch.
+      - name: Checkout main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          path: gitops
+
+      # Kustomize's images: list decides which tag the cluster runs. This sets
+      # every image there to this commit; both were just built from it.
+      - name: Point k8s/ at the new images
+        working-directory: gitops
+        run: |
+          sed -i "s|^\(    newTag:\).*|\1 \"$TAG\"|" k8s/kustomization.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy ${{ github.ref_name }}@${TAG::7} [skip ci]"
+          git push origin HEAD:main
