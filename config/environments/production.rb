@@ -21,8 +21,8 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # Store uploaded files in S3 (RustFS), shared by rails-web and sidekiq.
+  config.active_storage.service = :s3 # see config/storage.yml
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
   # Cloudflare ends HTTPS and passes plain HTTP on to Traefik and Rails.
