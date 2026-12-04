@@ -16,6 +16,12 @@ module Video
     }.freeze
     TRANSCODED_TAG = { "transcoded" => "true" }.freeze
     DELETE_BATCH = 1000
+    # S3's floor for every part except the last.
+    MIN_PART_SIZE = 5.megabytes
+    PART_URL_EXPIRY = 15.minutes
+
+    # Completing a multipart upload that never received a part.
+    class NoParts < StandardError; end
 
     def self.default
       @default ||= begin
@@ -103,6 +109,47 @@ module Video
 
     def tags(key)
       guard { @client.get_object_tagging(bucket:, key:).tag_set.to_h { |t| [ t.key, t.value ] } }
+    end
+
+    # Multipart uploads straight from the browser (recordings): Rails opens the
+    # upload and signs one URL per part; the browser PUTs each part to S3.
+
+    def start_multipart_upload(key, content_type:)
+      guard { @client.create_multipart_upload(bucket:, key:, content_type:).upload_id }
+    end
+
+    def part_upload_url(key, upload_id:, part_number:, expires_in: PART_URL_EXPIRY)
+      Aws::S3::Presigner.new(client: @client)
+                        .presigned_url(:upload_part, bucket:, key:, upload_id:, part_number:, expires_in: expires_in.to_i)
+    end
+
+    # The part list comes from S3 itself, not from the browser, so nothing the
+    # browser claims about its parts is trusted.
+    def complete_multipart_upload(key, upload_id:)
+      guard do
+        parts = @client.list_parts(bucket:, key:, upload_id:).each_page.flat_map(&:parts)
+        raise NoParts, "no parts were uploaded to #{key}" if parts.empty?
+
+        @client.complete_multipart_upload(
+          bucket:, key:, upload_id:,
+          multipart_upload: { parts: parts.sort_by(&:part_number).map { |p| { part_number: p.part_number, etag: p.etag } } }
+        )
+      end
+    end
+
+    def abort_multipart_upload(key, upload_id:)
+      guard do
+        @client.abort_multipart_upload(bucket:, key:, upload_id:)
+      rescue Aws::S3::Errors::NoSuchUpload
+        nil # already completed or aborted
+      end
+    end
+
+    # Lets pages on these origins PUT parts directly (the browser checks this).
+    def allow_browser_uploads!(origins)
+      rule = { allowed_origins: origins, allowed_methods: %w[PUT], allowed_headers: %w[*],
+               expose_headers: %w[ETag], max_age_seconds: 1.hour.to_i }
+      guard { @client.put_bucket_cors(bucket:, cors_configuration: { cors_rules: [ rule ] }) }
     end
 
     def url_for(key, expires_in: Rails.configuration.x.video_storage.url_expiry)

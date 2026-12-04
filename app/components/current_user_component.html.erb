@@ -2,5 +2,6 @@
   <%= render "media_files/media", media_file: @media_file %>
   <span>Signed in as <%= current_user.email %></span>
   <%= render "shared/file_upload_from", media_file: @media_file %>
+  <%= link_to "Record a video", new_recording_path %>
   <%= button_to "Sign out", destroy_user_session_path, method: :delete %>
 </div>

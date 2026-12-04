@@ -1,0 +1,19 @@
+<h2>Record a video</h2>
+
+<%# The recorder uploads while it records; see recorder_controller.js. %>
+<div data-controller="recorder"
+     data-recorder-create-url-value="<%= recordings_path %>"
+     data-recorder-part-size-value="<%= Video::Storage::MIN_PART_SIZE %>">
+  <video data-recorder-target="preview" autoplay muted playsinline width="640"></video>
+
+  <p>
+    <label><input type="radio" name="source" value="screen" checked data-recorder-target="source"> Screen + mic</label>
+    <label><input type="radio" name="source" value="camera" data-recorder-target="source"> Camera + mic</label>
+  </p>
+
+  <button type="button" data-recorder-target="startButton" data-action="recorder#start">Start recording</button>
+  <button type="button" data-recorder-target="stopButton" data-action="recorder#stop" hidden>Stop</button>
+  <button type="button" data-recorder-target="cancelButton" data-action="recorder#cancel" hidden>Cancel</button>
+
+  <p data-recorder-target="status" aria-live="polite"></p>
+</div>

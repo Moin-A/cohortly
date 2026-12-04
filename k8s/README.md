@@ -106,7 +106,8 @@ kubectl -n cohortly create secret generic sidekiq-web-secrets \
 ```
 
 Rails and Sidekiq don't start until `s3-secrets` exists. After the first
-deploy, create the bucket once:
+deploy, create the bucket and let the site upload recordings to it (CORS for
+`APP_ORIGINS` in `rails.yaml`). Run it again if `APP_ORIGINS` changes:
 
 ```
 kubectl -n cohortly exec deploy/rails-web -- ./bin/rails video_storage:setup

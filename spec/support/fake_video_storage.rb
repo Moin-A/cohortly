@@ -10,6 +10,7 @@ class FakeVideoStorage
 
   def initialize
     @objects = {}
+    @uploads = {}
   end
 
   def put(key, body, content_type: nil, storage_class: nil)
@@ -42,6 +43,30 @@ class FakeVideoStorage
   def tags(key) = @objects.fetch(key).tags
 
   def url_for(key, expires_in: nil) = "https://fake-video-storage.test/#{key}"
+
+  # Multipart uploads. A real browser PUTs parts to the signed URLs; specs call
+  # upload_part instead.
+  def start_multipart_upload(key, content_type:)
+    SecureRandom.hex(8).tap { |upload_id| @uploads[upload_id] = { key:, parts: {} } }
+  end
+
+  def part_upload_url(key, upload_id:, part_number:, expires_in: nil)
+    "https://fake-video-storage.test/#{key}?uploadId=#{upload_id}&partNumber=#{part_number}"
+  end
+
+  def upload_part(upload_id, part_number, body) = @uploads.fetch(upload_id)[:parts][part_number] = body
+
+  def open_upload?(upload_id) = @uploads.key?(upload_id)
+
+  def complete_multipart_upload(key, upload_id:)
+    parts = @uploads.fetch(upload_id)[:parts]
+    raise Video::Storage::NoParts, "no parts were uploaded to #{key}" if parts.empty?
+
+    put(key, parts.sort.map(&:last).join)
+    @uploads.delete(upload_id)
+  end
+
+  def abort_multipart_upload(key, upload_id:) = @uploads.delete(upload_id)
 end
 
 module FakeVideoStorageHelper

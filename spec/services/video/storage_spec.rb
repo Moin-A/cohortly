@@ -59,6 +59,52 @@ RSpec.describe Video::Storage, :video_storage do
     expect(Net::HTTP.get(URI(video_storage.url_for("#{prefix}p.txt")))).to eq("signed")
   end
 
+  describe "multipart uploads" do
+    let(:key) { "#{prefix}recording.webm" }
+
+    # Parts go up the way a browser sends them: a plain PUT to a presigned URL.
+    def put_part(url, body)
+      uri = URI(url)
+      request = Net::HTTP::Put.new(uri).tap { |r| r.body = body }
+      Net::HTTP.start(uri.host, uri.port) { |http| http.request(request) }
+    end
+
+    it "assembles parts uploaded to presigned URLs, in part order" do
+      upload_id = video_storage.start_multipart_upload(key, content_type: "video/webm")
+      # S3 requires every part but the last to be at least 5 MB.
+      first = "a" * described_class::MIN_PART_SIZE
+      last = "b" * 10
+
+      put_part(video_storage.part_upload_url(key, upload_id:, part_number: 2), last)
+      put_part(video_storage.part_upload_url(key, upload_id:, part_number: 1), first)
+      video_storage.complete_multipart_upload(key, upload_id:)
+
+      expect(video_storage.read(key)).to eq(first + last)
+    end
+
+    it "accepts a single small part" do
+      upload_id = video_storage.start_multipart_upload(key, content_type: "video/webm")
+      put_part(video_storage.part_upload_url(key, upload_id:, part_number: 1), "tiny")
+      video_storage.complete_multipart_upload(key, upload_id:)
+
+      expect(video_storage.read(key)).to eq("tiny")
+    end
+
+    it "refuses to complete an upload with no parts" do
+      upload_id = video_storage.start_multipart_upload(key, content_type: "video/webm")
+
+      expect { video_storage.complete_multipart_upload(key, upload_id:) }.to raise_error(Video::Storage::NoParts)
+    end
+
+    it "aborts an upload, leaving no object" do
+      upload_id = video_storage.start_multipart_upload(key, content_type: "video/webm")
+      put_part(video_storage.part_upload_url(key, upload_id:, part_number: 1), "tiny")
+      video_storage.abort_multipart_upload(key, upload_id:)
+
+      expect(video_storage.exist?(key)).to be(false)
+    end
+  end
+
   it "turns connection failures into StorageUnavailable" do
     options = Rails.configuration.x.video_storage.client_options.merge(endpoint: "http://localhost:1", retry_limit: 0)
     client = Aws::S3::Client.new(**options)

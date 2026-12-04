@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_29_064201) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_130929) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,6 +73,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_29_064201) do
     t.datetime "updated_at", null: false
     t.integer "user_id"
     t.integer "width"
+    t.string "upload_id"
+    t.string "content_type"
     t.index [ "current_transcode_id" ], name: "index_media_files_on_current_transcode_id"
     t.index [ "status" ], name: "index_media_files_on_status"
     t.index [ "user_id" ], name: "index_media_files_on_user_id"

@@ -1,10 +1,12 @@
 <%# Renders an attached media file by kind and state. Videos show their poster
     (once planning has grabbed it) and their transcoding status; part 5b adds
     the player. data-blurhash carries the placeholder for a client decoder. %>
-<% if media_file.file.attached? %>
+<% if media_file.file.attached? || media_file.video? %>
   <% if media_file.video? %>
     <%= image_tag media_file.poster, data: { blurhash: media_file.blurhash } if media_file.poster.attached? %>
-    <% if media_file.processing? %>
+    <% if media_file.recording? || media_file.uploading? %>
+      <p class="media-processing">Uploading…</p>
+    <% elsif media_file.processing? %>
       <p class="media-processing">Processing…</p>
     <% elsif media_file.failed? %>
       <p class="media-failed">This video couldn't be processed.</p>

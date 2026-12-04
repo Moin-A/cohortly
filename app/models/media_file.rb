@@ -25,9 +25,17 @@ class MediaFile < ApplicationRecord
   # A frame from the video, shown while processing and before playback.
   has_one_attached :poster
 
+  # What browser recorders (MediaRecorder) produce: WebM in Chrome and
+  # Firefox, MP4 in Safari. Maps to the original's file extension.
+  RECORDING_EXTENSIONS = { "video/webm" => "webm", "video/mp4" => "mp4" }.freeze
+  # S3 numbers parts 1..10,000.
+  MAX_RECORDING_PARTS = 10_000
+
   # Videos move processing → ready (or failed) as their transcode runs.
-  # Images and audio are always ready.
-  enum :status, { processing: "processing", ready: "ready", failed: "failed" }, default: "ready"
+  # Images and audio are always ready. Browser recordings start as recording
+  # (parts arriving in S3), then uploading while the parts are joined.
+  enum :status, { recording: "recording", uploading: "uploading", processing: "processing", ready: "ready",
+                  failed: "failed" }, default: "ready"
 
   has_many :transcodes, dependent: :destroy
   belongs_to :current_transcode, class_name: "Transcode", optional: true
@@ -52,7 +60,50 @@ class MediaFile < ApplicationRecord
   after_commit :enqueue_video_start, on: %i[create update]
 
   def video?
-    file.attached? && VIDEO_MIME_TYPES.include?(file.blob.content_type)
+    return VIDEO_MIME_TYPES.include?(file.blob.content_type) if file.attached?
+
+    RECORDING_EXTENSIONS.key?(content_type)
+  end
+
+  # Opens an S3 multipart upload for a browser recording. content_type may
+  # carry codecs ("video/webm;codecs=vp9,opus"); only the type is kept.
+  def self.start_recording!(user:, content_type:)
+    type = content_type.to_s.split(";").first.to_s.strip.downcase
+    raise ArgumentError, "unsupported recording type #{content_type.inspect}" unless RECORDING_EXTENSIONS.key?(type)
+
+    transaction do
+      media_file = create!(user:, status: "recording", content_type: type)
+      key = "uploads/#{media_file.id}/#{SecureRandom.uuid}/recording.#{RECORDING_EXTENSIONS.fetch(type)}"
+      upload_id = Video::Storage.default.start_multipart_upload(key, content_type: type)
+      media_file.update!(source_key: key, upload_id:)
+      media_file
+    end
+  end
+
+  # A presigned URL the browser PUTs one part to. Touching updated_at marks
+  # the recording as alive for SweepAbandonedRecordingsJob.
+  def recording_part_url(part_number)
+    raise ArgumentError, "part number out of range" unless (1..MAX_RECORDING_PARTS).cover?(part_number)
+
+    touch
+    Video::Storage.default.part_upload_url(source_key, upload_id:, part_number:)
+  end
+
+  # Joins the parts into one object and hands it to the transcoder. A
+  # recording that never got a part is discarded instead.
+  def finish_recording!
+    update!(status: "uploading")
+    Video::Storage.default.complete_multipart_upload(source_key, upload_id:)
+    update!(upload_id: nil)
+    start_transcode!(source_key)
+  rescue Video::Storage::NoParts
+    discard_recording!
+    raise
+  end
+
+  def discard_recording!
+    Video::Storage.default.abort_multipart_upload(source_key, upload_id:) if upload_id.present?
+    destroy!
   end
 
   # Starts a fresh transcode of the original at source_key. Older attempts are

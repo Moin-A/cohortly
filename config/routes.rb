@@ -3,6 +3,15 @@ Rails.application.routes.draw do
 
   # Gives form_with model: media_file a URL to post to (media_files_path).
   resources :media_files, only: [ :new, :create, :update ]
+
+  # Browser recordings: the page records, these JSON endpoints open the S3
+  # upload, sign each part, and finish or cancel it (RecordingsController).
+  resources :recordings, only: [ :new, :create, :show, :destroy ] do
+    member do
+      post :parts
+      post :complete
+    end
+  end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?

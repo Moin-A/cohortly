@@ -10,6 +10,9 @@ Rails.application.configure do
   # INTELLIGENT_TIERING in production; RustFS rejects it, so unset locally.
   config.x.video_storage.hls_storage_class = ENV["HLS_STORAGE_CLASS"].presence
   config.x.video_storage.url_expiry = 6.hours
+  # Pages allowed to PUT recording parts straight to the bucket (CORS), set by
+  # bin/rails video_storage:setup. Comma-separated.
+  config.x.video_storage.upload_origins = ENV.fetch("APP_ORIGINS", "http://localhost:3000").split(",").map(&:strip)
   config.x.video_storage.client_options = {
     region: ENV.fetch("AWS_REGION", "us-east-1"),
     endpoint:,

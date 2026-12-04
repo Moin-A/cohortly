@@ -30,6 +30,10 @@ module Video
         # Keep source frame timing: the default (cfr) pads -t with duplicate
         # frames, one per slice boundary at 29.97 fps.
         "-fps_mode", "passthrough",
+        # ...and the source's time base. The default (1/frame rate) rounds a
+        # jittery browser timestamp like 59.999 up to 60.0, which starts an
+        # extra segment at the slice boundary.
+        "-enc_time_base:v", "demux",
         "-force_key_frames", "expr:gte(t,n_forced*#{SEGMENT_SECONDS})",
         "-output_ts_offset", seconds(start),
         "-f", "hls", "-hls_time", SEGMENT_SECONDS.to_s, "-hls_playlist_type", "vod",
