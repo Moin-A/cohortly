@@ -96,6 +96,15 @@ kubectl -n cohortly create secret generic s3-secrets \
   --from-literal=S3_SECRET_KEY='the RustFS secret key'
 ```
 
+Optional, for the Sidekiq dashboard at https://www.cohortly.co.in/sidekiq
+(without it, the dashboard lets nobody in):
+
+```
+kubectl -n cohortly create secret generic sidekiq-web-secrets \
+  --from-literal=SIDEKIQ_WEB_USER='admin' \
+  --from-literal=SIDEKIQ_WEB_PASSWORD="$(openssl rand -hex 16)"
+```
+
 Rails and Sidekiq don't start until `s3-secrets` exists. After the first
 deploy, create the bucket once:
 
