@@ -93,3 +93,9 @@ group :development do
   gem "letter_opener"
   gem "letter_opener_web"
 end
+
+# Signed access tokens for the React app (Api::*) [https://github.com/jwt/ruby-jwt]
+gem "jwt", "~> 3.3"
+
+# GraphQL API for the React app (/graphql) [https://graphql-ruby.org]
+gem "graphql", "~> 2.6"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_29_064201) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -78,6 +78,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_29_064201) do
     t.index [ "user_id" ], name: "index_media_files_on_user_id"
   end
 
+  create_table "refresh_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "token_digest", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index [ "token_digest" ], name: "index_refresh_tokens_on_token_digest", unique: true
+    t.index [ "user_id" ], name: "index_refresh_tokens_on_user_id"
+  end
+
   create_table "transcode_chunks", force: :cascade do |t|
     t.integer "attempts", default: 0, null: false
     t.datetime "created_at", null: false
@@ -130,6 +141,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_29_064201) do
     t.string "reset_password_token"
     t.string "unconfirmed_email"
     t.datetime "updated_at", null: false
+    t.string "name"
     t.index [ "confirmation_token" ], name: "index_users_on_confirmation_token", unique: true
     t.index [ "email" ], name: "index_users_on_email", unique: true
     t.index [ "reset_password_token" ], name: "index_users_on_reset_password_token", unique: true
@@ -141,6 +153,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_29_064201) do
   add_foreign_key "media", "accounts"
   add_foreign_key "media_files", "transcodes", column: "current_transcode_id", on_delete: :nullify
   add_foreign_key "media_files", "users"
+  add_foreign_key "refresh_tokens", "users"
   add_foreign_key "transcode_chunks", "transcodes", on_delete: :cascade
   add_foreign_key "transcodes", "media_files"
 end

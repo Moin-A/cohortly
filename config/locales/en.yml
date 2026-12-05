@@ -29,3 +29,12 @@
 
 en:
   hello: "Hello world"
+
+  # Error messages the React app shows (Api::*, GraphqlController, CohortlySchema).
+  api:
+    errors:
+      sign_in_first: "Sign in first."
+      invalid_credentials: "Invalid email or password."
+      session_expired: "Session expired. Sign in again."
+      access_token_invalid: "Access token expired or invalid."
+      not_allowed: "Not allowed to see this %{type}."

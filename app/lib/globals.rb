@@ -1,0 +1,30 @@
+# frozen_string_literal: true
+
+# App-wide names and values that no single class owns. Frozen: nothing can be
+# added to or redefined in this module at runtime.
+module Globals
+  # The HttpOnly cookie holding the refresh token (Api::BaseController). The
+  # browser only sends it to REFRESH_COOKIE_PATH, and deleting it needs the
+  # same path, so both live here.
+  REFRESH_COOKIE = :refresh_token
+  REFRESH_COOKIE_PATH = "/api/session"
+
+  # Access token (AccessToken): a short-lived JWT sent as "Authorization: Bearer".
+  ACCESS_TOKEN_TTL = 15.minutes
+  ACCESS_TOKEN_ALGORITHM = "HS256"
+
+  # Refresh token (RefreshToken). A reused token within the grace period is
+  # allowed (two tabs refreshing at once); later it means theft.
+  REFRESH_TOKEN_LIFETIME = 30.days
+  REFRESH_TOKEN_REUSE_GRACE = 30.seconds
+  REFRESH_TOKEN_BYTES = 32 # random bytes in each token
+
+  # Users
+  USER_NAME_MAX_LENGTH = 100
+
+  # GraphQL (CohortlySchema): the largest query one request may send.
+  GRAPHQL_MAX_DEPTH = 10
+  GRAPHQL_MAX_COMPLEXITY = 200
+
+  freeze
+end
