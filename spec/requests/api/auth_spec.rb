@@ -80,6 +80,13 @@ RSpec.describe "API auth", type: :request do
       expect(cookies[Globals::REFRESH_COOKIE.to_s]).to be_present
     end
 
+    it "saves the name given at sign-up" do
+      post "/api/users", params: { name: "Priya Raman", email: "priya@example.com", password:, password_confirmation: password },
+                         as: :json
+
+      expect(json.dig("user", "name")).to eq("Priya Raman")
+    end
+
     it "returns field errors" do
       post "/api/users", params: { email: user.email, password: "x", password_confirmation: "y" }, as: :json
 
