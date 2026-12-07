@@ -65,12 +65,17 @@ flow is built.
 
 ## Core entities
 
-- **Cohort**: belongs to the teacher's `Account`.
-- **Enrollment**: links a user to a cohort; only `active` enrollments may watch.
+Owned by this design:
+
 - **LiveSession**: `cohort_id`, `status`, `started_at`, `ended_at`, `teacher_session_id`,
   `track_names`.
 - **LiveSessionViewer**: `live_session_id`, `user_id`, `cloudflare_session_id`. Records which
   Cloudflare session belongs to which user.
+
+Used from the membership design (not defined here):
+
+- **Cohort**: a `LiveSession` belongs to one.
+- **Enrollment**: only `active` enrollments may watch.
 
 ## Deep dive
 
