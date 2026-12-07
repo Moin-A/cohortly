@@ -148,8 +148,17 @@ the `Publisher` row and broadcasts `tracks_changed`, and students pull again.
 
 ### Build order
 
-1. Create the Realtime SFU app in the Cloudflare dashboard (app ID and secret).
-2. A throwaway test page: one tab publishes, another pulls, through a small Rails endpoint.
-   This confirms the API shapes.
-3. The Rails flow: a `Cloudflare::Sfu` client, `LiveSession`, `live_session_participants`, the membership checks,
-   `CohortChannel` and the broadcasts.
+1. **Cloudflare app.** Create a Realtime SFU app in the dashboard. The App ID goes in config;
+   the secret goes in Rails credentials or a k8s secret, never in chat or the repo.
+2. **Dry run.** A throwaway script: headless Chromium with a fake camera publishes, a second
+   page pulls, and a small script makes the Cloudflare calls. It records every request and
+   response for `sessions/new`, `tracks/new` (push), `tracks/new` (pull), `renegotiate` and
+   `tracks/close`.
+3. **Fixtures.** Strip the secret and IP addresses from the recordings and save them under
+   `spec/fixtures/cloudflare_sfu/`. The `Cloudflare::Sfu` client's tests replay them, so they
+   check against Cloudflare's real shapes rather than assumed ones.
+4. **Confirm media.** The container running the dry run may block UDP, so video may not flow
+   there even though every API call succeeds. Run the same page once on a laptop to see video
+   actually play.
+5. **The Rails flow.** The `Cloudflare::Sfu` client, `LiveSession`, `live_session_participants`,
+   the membership checks, `CohortChannel` and the broadcasts, tested against the fixtures.
