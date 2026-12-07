@@ -38,7 +38,7 @@
 | `PUT /live_sessions/:id/watch` | Enrolled student | Body: the browser's SDP answer. Sends it to Cloudflare (renegotiate). |
 | `POST /live_sessions/:id/end` | Teacher | Ends the session, closes the Cloudflare sessions, broadcasts `stream_ended`. |
 
-Every student endpoint checks for an active enrollment.
+Every student endpoint checks `cohort.member?(user)` (backed by enrollments once they exist).
 
 ### Action Cable
 
@@ -65,17 +65,55 @@ flow is built.
 
 ## Core entities
 
-Owned by this design:
+Membership tables (enrollments, invite links, payments) come later. Until then, every access
+check goes through one method, `cohort.member?(user)`, which tests stub and which enrollments
+will back later.
 
-- **LiveSession**: `cohort_id`, `status`, `started_at`, `ended_at`, `teacher_session_id`,
-  `track_names`.
-- **LiveSessionViewer**: `live_session_id`, `user_id`, `cloudflare_session_id`. Records which
-  Cloudflare session belongs to which user.
+### `cohorts`
 
-Used from the membership design (not defined here):
+| Column | Notes |
+|---|---|
+| `account_id` | The teacher's account. |
+| `title` | |
+| `starts_at`, `ends_at` | |
 
-- **Cohort**: a `LiveSession` belongs to one.
-- **Enrollment**: only `active` enrollments may watch.
+`has_many :live_sessions`
+
+### `live_sessions`
+
+One row per class. Describes the class itself, not anyone's connection.
+
+| Column | Notes |
+|---|---|
+| `cohort_id` | |
+| `status` | `starting`, `live`, `ended` (a plain enum). |
+| `started_at` | Set when Cloudflare confirms the teacher's tracks are published. |
+| `ended_at` | Set when the teacher ends the stream. |
+
+- Partial unique index on `cohort_id` where `status` is `starting` or `live`: one active stream
+  per cohort.
+- `belongs_to :cohort`, `has_many :participants`
+
+### `live_session_participants` (STI)
+
+One row per person per class: their own connection to Cloudflare.
+
+| Column | Notes |
+|---|---|
+| `type` | `Publisher` (the teacher) or `Viewer` (members). |
+| `live_session_id` | |
+| `user_id` | |
+| `cloudflare_session_id` | Returned by Cloudflare `POST /sessions/new`. Replaced on reconnect. |
+| `track_names` | The publisher's tracks, e.g. `["video", "audio"]`. Empty for viewers. |
+| `status` | `connected`, `left` (the connection's state, not the class's). |
+| `joined_at`, `left_at` | Gives attendance. |
+
+- Unique index on (`live_session_id`, `user_id`).
+- Partial unique index on `live_session_id` where `type = 'Publisher'`: one publisher per class.
+- `Publisher < Participant`, `Viewer < Participant`.
+- The browser never sends a Cloudflare session ID. Rails finds the row by `current_user` and
+  `live_session`, so a user can only act on their own connection.
+- SDP offers and answers are not stored: each is single-use.
 
 ## Deep dive
 
@@ -84,34 +122,34 @@ Used from the membership design (not defined here):
 Track IDs are not treated as secret. Pulling a track requires the Cloudflare app secret, which
 only Rails holds, so a leaked track ID is useless on its own.
 
-1. `CohortChannel` rejects non-enrolled users, so they never receive the events.
-2. `POST /live_sessions/:id/watch` checks the enrollment before Rails makes the pull call.
-3. Rails checks that the Cloudflare session in the request belongs to the requesting user
-   (`LiveSessionViewer`), so nobody can use someone else's session.
-4. When an enrollment is refunded or cancelled, Rails closes that user's Cloudflare session.
+1. `CohortChannel` rejects non-members, so they never receive the events.
+2. `POST /live_sessions/:id/watch` checks `cohort.member?(user)` before Rails makes the pull call.
+3. The browser never sends a Cloudflare session ID; Rails looks up the requester's own
+   participant row, so nobody can act on someone else's session.
+4. When a member loses access, Rails reads their `cloudflare_session_id` and closes it on
+   Cloudflare (`tracks/close`, `force: true`), then marks the row `left`.
 
 ### Track names
 
 The teacher's browser sends its track names when publishing, and Rails stores them on the
-`LiveSession`. They can be hard-coded as `video` and `audio`, so Rails only needs to store the
-teacher's `sessionId`. Dynamic names would only be needed for extra tracks, such as a screen
+teacher's `Publisher` row. They can be hard-coded as `video` and `audio`. Dynamic names would only be needed for extra tracks, such as a screen
 share.
 
 ### Late join and reconnect
 
 A student who arrives after `stream_started`, or whose connection drops, does not rely on the
 broadcast. They call `GET /live_sessions/:id`, then `POST /live_sessions/:id/watch`, which reads
-the current `teacher_session_id` and `track_names` from the `LiveSession`.
+the current `cloudflare_session_id` and `track_names` from the live session's `Publisher` row.
 
 ### Teacher reconnect
 
-A teacher who reconnects gets a new Cloudflare session. Rails updates `teacher_session_id` on the
-`LiveSession` and broadcasts `tracks_changed`, and students pull again.
+A teacher who reconnects gets a new Cloudflare session. Rails updates `cloudflare_session_id` on
+the `Publisher` row and broadcasts `tracks_changed`, and students pull again.
 
 ### Build order
 
 1. Create the Realtime SFU app in the Cloudflare dashboard (app ID and secret).
 2. A throwaway test page: one tab publishes, another pulls, through a small Rails endpoint.
    This confirms the API shapes.
-3. The Rails flow: a `Cloudflare::Sfu` client, `LiveSession`, the enrollment checks,
+3. The Rails flow: a `Cloudflare::Sfu` client, `LiveSession`, `live_session_participants`, the membership checks,
    `CohortChannel` and the broadcasts.
