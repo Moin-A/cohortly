@@ -1,0 +1,43 @@
+{
+  "name": "viewer_tracks_new_remote",
+  "request": {
+    "method": "POST",
+    "path": "/sessions/28be505c58dd36f0ad938abd72120c85abaeca0cfa2caebe4d8f47bca7f070a2/tracks/new",
+    "body": {
+      "tracks": [
+        {
+          "location": "remote",
+          "sessionId": "0353362af3157eee7af30247c91882cc24d8fdd1b4331b2fa866d04756425893",
+          "trackName": "video"
+        },
+        {
+          "location": "remote",
+          "sessionId": "0353362af3157eee7af30247c91882cc24d8fdd1b4331b2fa866d04756425893",
+          "trackName": "audio"
+        }
+      ]
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "requiresImmediateRenegotiation": true,
+      "tracks": [
+        {
+          "sessionId": "0353362af3157eee7af30247c91882cc24d8fdd1b4331b2fa866d04756425893",
+          "trackName": "video",
+          "mid": "0"
+        },
+        {
+          "sessionId": "0353362af3157eee7af30247c91882cc24d8fdd1b4331b2fa866d04756425893",
+          "trackName": "audio",
+          "mid": "1"
+        }
+      ],
+      "sessionDescription": {
+        "sdp": "v=0\r\no=- 7241597192786267610 1796689813 IN IP4 0.0.0.0\r\ns=-\r\nt=0 0\r\na=msid-semantic:WMS *\r\na=fingerprint:sha-256 REDACTED\r\na=ice-lite\r\na=extmap-allow-mixed\r\na=group:BUNDLE 0 1\r\nm=video 9 UDP/TLS/RTP/SAVPF 125 37 98 36 96 35 116 117 45 46\r\nc=IN IP4 0.0.0.0\r\na=setup:actpass\r\na=mid:0\r\na=ice-ufrag:28be505c58dd36f0ad938abd72120c85abaeca0cfa2caebe4d8f47bca7f070a2\r\na=ice-pwd:REDACTED\r\na=rtcp-mux\r\na=rtcp-rsize\r\na=rtpmap:125 H264/90000\r\na=fmtp:125 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f\r\na=rtcp-fb:125 goog-remb\r\na=rtcp-fb:125 ccm fir\r\na=rtcp-fb:125 nack\r\na=rtcp-fb:125 nack pli\r\na=rtcp-fb:125 transport-cc\r\na=rtpmap:37 rtx/90000\r\na=fmtp:37 apt=125\r\na=rtcp-fb:37 transport-cc\r\na=rtpmap:98 VP9/90000\r\na=fmtp:98 profile-id=0\r\na=rtcp-fb:98 goog-remb\r\na=rtcp-fb:98 ccm fir\r\na=rtcp-fb:98 nack\r\na=rtcp-fb:98 nack pli\r\na=rtcp-fb:98 transport-cc\r\na=rtpmap:36 rtx/90000\r\na=fmtp:36 apt=98\r\na=rtcp-fb:36 transport-cc\r\na=rtpmap:96 VP8/90000\r\na=rtcp-fb:96 goog-remb\r\na=rtcp-fb:96 ccm fir\r\na=rtcp-fb:96 nack\r\na=rtcp-fb:96 nack pli\r\na=rtcp-fb:96 transport-cc\r\na=rtpmap:35 rtx/90000\r\na=fmtp:35 apt=96\r\na=rtcp-fb:35 transport-cc\r\na=rtpmap:116 H265/90000\r\na=rtcp-fb:116 goog-remb\r\na=rtcp-fb:116 ccm fir\r\na=rtcp-fb:116 nack\r\na=rtcp-fb:116 nack pli\r\na=rtcp-fb:116 transport-cc\r\na=rtpmap:117 rtx/90000\r\na=fmtp:117 apt=116\r\na=rtcp-fb:117 transport-cc\r\na=rtpmap:45 AV1/90000\r\na=rtcp-fb:45 goog-remb\r\na=rtcp-fb:45 ccm fir\r\na=rtcp-fb:45 nack\r\na=rtcp-fb:45 nack pli\r\na=rtcp-fb:45 transport-cc\r\na=rtpmap:46 rtx/90000\r\na=fmtp:46 apt=45\r\na=rtcp-fb:46 transport-cc\r\na=extmap:1 http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01\r\na=extmap:2 urn:ietf:params:rtp-hdrext:sdes:mid\r\na=extmap:3 urn:ietf:params:rtp-hdrext:sdes:rtp-stream-id\r\na=extmap:4 urn:ietf:params:rtp-hdrext:sdes:repaired-rtp-stream-id\r\na=ssrc-group:FID 4102319271 2094779529\r\na=ssrc:4102319271 cname:JcZcnqoN\r\na=ssrc:4102319271 msid:JcZcnqoN qahwPQWbtpjxIZKf\r\na=ssrc:4102319271 mslabel:JcZcnqoN\r\na=ssrc:4102319271 label:qahwPQWbtpjxIZKf\r\na=ssrc:2094779529 cname:JcZcnqoN\r\na=ssrc:2094779529 msid:JcZcnqoN qahwPQWbtpjxIZKf\r\na=ssrc:2094779529 mslabel:JcZcnqoN\r\na=ssrc:2094779529 label:qahwPQWbtpjxIZKf\r\na=msid:JcZcnqoN qahwPQWbtpjxIZKf\r\na=sendonly\r\na=candidate:513273236 1 udp 2130648831 192.0.2.1 1473 typ host ufrag 28be505c58dd36f0ad938abd72120c85abaeca0cfa2caebe4d8f47bca7f070a2 generation 0\r\na=candidate:513273236 2 udp 2130648831 192.0.2.1 1473 typ host ufrag 28be505c58dd36f0ad938abd72120c85abaeca0cfa2caebe4d8f47bca7f070a2 generation 0\r\na=end-of-candidates\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 0 8\r\nc=IN IP4 0.0.0.0\r\na=setup:actpass\r\na=mid:1\r\na=ice-ufrag:28be505c58dd36f0ad938abd72120c85abaeca0cfa2caebe4d8f47bca7f070a2\r\na=ice-pwd:REDACTED\r\na=rtcp-mux\r\na=rtcp-rsize\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=rtcp-fb:111 transport-cc\r\na=rtpmap:0 PCMU/8000\r\na=rtcp-fb:0 transport-cc\r\na=rtpmap:8 PCMA/8000\r\na=rtcp-fb:8 transport-cc\r\na=extmap:1 http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01\r\na=ssrc:1220369202 cname:PELEEtcA\r\na=ssrc:1220369202 msid:PELEEtcA xvRXDSEjZQZWGKld\r\na=ssrc:1220369202 mslabel:PELEEtcA\r\na=ssrc:1220369202 label:xvRXDSEjZQZWGKld\r\na=msid:PELEEtcA xvRXDSEjZQZWGKld\r\na=sendonly\r\n",
+        "type": "offer"
+      }
+    }
+  }
+}

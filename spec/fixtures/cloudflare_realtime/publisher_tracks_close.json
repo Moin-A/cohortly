@@ -1,0 +1,32 @@
+{
+  "name": "publisher_tracks_close",
+  "request": {
+    "method": "PUT",
+    "path": "/sessions/0353362af3157eee7af30247c91882cc24d8fdd1b4331b2fa866d04756425893/tracks/close",
+    "body": {
+      "tracks": [
+        {
+          "mid": "0"
+        },
+        {
+          "mid": "1"
+        }
+      ],
+      "force": true
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "requiresImmediateRenegotiation": false,
+      "tracks": [
+        {
+          "mid": "0"
+        },
+        {
+          "mid": "1"
+        }
+      ]
+    }
+  }
+}
