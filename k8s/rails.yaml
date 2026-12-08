@@ -62,6 +62,10 @@ spec:
             # Login for /sidekiq: SIDEKIQ_WEB_USER and SIDEKIQ_WEB_PASSWORD.
             # Optional: without it the pod still starts and /sidekiq lets nobody in.
             - secretRef: { name: sidekiq-web-secrets, optional: true }
+            # Cloudflare Realtime (live streaming SFU): CLOUDFLARE_REALTIME_APP_ID
+            # and CLOUDFLARE_REALTIME_APP_TOKEN, from a Secret made by hand.
+            # Optional: the pod starts without it; live streaming won't work.
+            - secretRef: { name: cloudflare-realtime-secrets, optional: true }
           # db:prepare runs before the server starts, so give it a few minutes
           # on a Pi before Kubernetes gives up and restarts the pod.
           startupProbe:
@@ -125,3 +129,7 @@ spec:
           # S3_ACCESS_KEY, S3_SECRET_KEY (see k8s/README.md).
           envFrom:
             - secretRef: { name: s3-secrets }
+            # Cloudflare Realtime (live streaming SFU): CLOUDFLARE_REALTIME_APP_ID
+            # and CLOUDFLARE_REALTIME_APP_TOKEN, from a Secret made by hand.
+            # Optional: the pod starts without it; live streaming won't work.
+            - secretRef: { name: cloudflare-realtime-secrets, optional: true }

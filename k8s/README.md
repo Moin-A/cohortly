@@ -105,6 +105,18 @@ kubectl -n cohortly create secret generic sidekiq-web-secrets \
   --from-literal=SIDEKIQ_WEB_PASSWORD="$(openssl rand -hex 16)"
 ```
 
+Optional, for live streaming through Cloudflare Realtime (SFU). Both values
+come from the Realtime app in the Cloudflare dashboard. `read -s` keeps the
+token out of your shell history:
+
+```
+read -s "APP_TOKEN?Cloudflare App token: "; echo
+kubectl -n cohortly create secret generic cloudflare-realtime-secrets \
+  --from-literal=CLOUDFLARE_REALTIME_APP_ID='the app id' \
+  --from-literal=CLOUDFLARE_REALTIME_APP_TOKEN="$APP_TOKEN"
+unset APP_TOKEN
+```
+
 Rails and Sidekiq don't start until `s3-secrets` exists. After the first
 deploy, create the bucket once:
 

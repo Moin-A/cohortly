@@ -1,6 +1,18 @@
 Rails.application.routes.draw do
   devise_for :users, controllers: { sessions: "sessions" }
 
+  # JSON API for the React app (cohortly-ui): access token + refresh cookie
+  # (Api::BaseController).
+  namespace :api, defaults: { format: :json } do
+    resource :session, only: %i[create destroy] do
+      post :refresh
+    end
+    resources :users, only: :create
+  end
+
+  # GraphQL for app data (CohortlySchema); same access token as /api.
+  post "/graphql", to: "graphql#execute"
+
   # Gives form_with model: media_file a URL to post to (media_files_path).
   resources :media_files, only: [ :new, :create, :update ]
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
