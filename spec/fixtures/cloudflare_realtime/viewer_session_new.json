@@ -1,0 +1,14 @@
+{
+  "name": "viewer_session_new",
+  "request": {
+    "method": "POST",
+    "path": "/sessions/new",
+    "body": null
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "sessionId": "28be505c58dd36f0ad938abd72120c85abaeca0cfa2caebe4d8f47bca7f070a2"
+    }
+  }
+}

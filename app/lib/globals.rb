@@ -26,5 +26,11 @@ module Globals
   GRAPHQL_MAX_DEPTH = 10
   GRAPHQL_MAX_COMPLEXITY = 200
 
+  # Cloudflare Realtime (Cloudflare::Realtime), for live streaming. The app id
+  # goes after the base URL. Timeouts are in seconds.
+  CLOUDFLARE_REALTIME_BASE_URL = "https://rtc.live.cloudflare.com/v1/apps/"
+  CLOUDFLARE_REALTIME_OPEN_TIMEOUT = 5
+  CLOUDFLARE_REALTIME_READ_TIMEOUT = 15
+
   freeze
 end
