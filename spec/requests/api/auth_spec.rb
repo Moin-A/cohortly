@@ -87,6 +87,24 @@ RSpec.describe "API auth", type: :request do
       expect(json.dig("user", "name")).to eq("Priya Raman")
     end
 
+    it "makes a Teacher or a Student from the role picked at sign-up" do
+      Globals::USER_SIGN_UP_TYPES.each do |role, type|
+        email = "#{role}@example.com"
+        post "/api/users", params: { email:, password:, password_confirmation: password, role: }, as: :json
+
+        expect(User.find_by!(email:).type).to eq(type)
+      end
+    end
+
+    it "makes a Student when the role is missing or unknown" do
+      [ nil, "Admin" ].each_with_index do |role, i|
+        email = "user#{i}@example.com"
+        post "/api/users", params: { email:, password:, password_confirmation: password, role: }.compact, as: :json
+
+        expect(User.find_by!(email:).type).to eq(Globals::USER_DEFAULT_TYPE)
+      end
+    end
+
     it "returns field errors" do
       post "/api/users", params: { email: user.email, password: "x", password_confirmation: "y" }, as: :json
 
