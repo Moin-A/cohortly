@@ -8,7 +8,6 @@ Rails.application.routes.draw do
       post :refresh
     end
     resources :users, only: :create
-    resource :cable_ticket, only: :create # then connect to /cable?ticket=...
 
     # Live classes (docs/superpowers/specs/2026-12-07-live-streaming-sfu-design.md).
     resources :cohorts, only: [] do

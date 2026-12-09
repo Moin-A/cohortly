@@ -27,10 +27,10 @@ module Globals
   USER_DEFAULT_TYPE = "Student"
 
   # Action Cable (/cable). A browser can't send "Authorization" on a
-  # WebSocket, so it first gets a ticket (POST /api/cable_ticket) and connects
-  # with /cable?ticket=... (ApplicationCable::Connection). Short-lived, since
-  # it travels in a URL.
-  CABLE_TICKET_TTL = 60.seconds
+  # WebSocket, but it can send subprotocols, so the React app offers
+  # "Sec-WebSocket-Protocol: actioncable-v1-json, bearer, <access token>"
+  # (ApplicationCable::Connection). Unlike a URL, the header isn't logged.
+  CABLE_BEARER_PROTOCOL = "bearer"
 
   # GraphQL (CohortlySchema): the largest query one request may send.
   GRAPHQL_MAX_DEPTH = 10
