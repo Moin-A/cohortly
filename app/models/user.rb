@@ -6,4 +6,5 @@ class User < ApplicationRecord
          :confirmable
 
   has_many :media_files, dependent: :destroy
+  has_many :live_session_participants, dependent: :destroy
 end

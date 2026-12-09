@@ -104,14 +104,14 @@ Cloudflare connections.
 |---|---|
 | `live_session_id` | |
 | `user_id` | |
-| `role` | `teacher` or `student` (a plain enum). |
+| `type` | STI: `LiveSessionParticipant::Teacher` or `LiveSessionParticipant::Student`. |
 | `cloudflare_session_id` | Returned by Cloudflare `POST /sessions/new`. Replaced on reconnect. |
 | `track_names` | The tracks this participant publishes, e.g. `["video", "audio"]` for the teacher; empty for watching students. |
 | `status` | `connecting`, `connected`, `left` (the connection's state, not the class's). |
 | `joined_at`, `left_at` | Gives attendance. |
 
 - Unique index on (`live_session_id`, `user_id`): a reconnect reuses the row.
-- Partial unique index on `live_session_id` where `role = 'teacher'`: one teacher per class.
+- Partial unique index on `live_session_id` where `type` is the teacher class: one teacher per class.
 - `belongs_to :live_session`, `belongs_to :user`
 - Rows are created when each person connects (the teacher on publish, a student on watch),
   never in advance.
@@ -130,8 +130,8 @@ Cloudflare connections.
   - **Student (viewer):** checks `cohort.member?(user)`, creates the session, pulls the
     teacher's tracks (`location: "remote"`) and renegotiates.
 - Each adapter is specced on its own against a fake `Cloudflare::Sfu`.
-- The role lives in a plain `role` column rather than STI, because the behavior lives in the
-  adapters, not in model subclasses.
+- The participant's kind is STI (`LiveSessionParticipant::Teacher` / `::Student`), so there is
+  no separate `role` column to maintain.
 
 ## Deep dive
 

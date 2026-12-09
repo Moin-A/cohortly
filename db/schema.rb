@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_29_064201) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -47,6 +47,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_29_064201) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index [ "blob_id", "variation_digest" ], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "cohorts", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "title", null: false
+    t.datetime "starts_at"
+    t.datetime "ends_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index [ "account_id" ], name: "index_cohorts_on_account_id"
+  end
+
+  create_table "live_session_participants", force: :cascade do |t|
+    t.bigint "live_session_id", null: false
+    t.bigint "user_id", null: false
+    t.string "type", null: false
+    t.string "cloudflare_session_id"
+    t.string "track_names", default: [], null: false, array: true
+    t.string "status", default: "connecting", null: false
+    t.datetime "joined_at"
+    t.datetime "left_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index [ "live_session_id", "user_id" ], name: "index_live_session_participants_on_live_session_id_and_user_id", unique: true
+    t.index [ "live_session_id" ], name: "index_live_session_participants_on_live_session_id"
+    t.index [ "live_session_id" ], name: "index_live_session_participants_one_teacher", unique: true, where: "((type)::text = 'LiveSessionParticipant::Teacher'::text)"
+    t.index [ "user_id" ], name: "index_live_session_participants_on_user_id"
+  end
+
+  create_table "live_sessions", force: :cascade do |t|
+    t.bigint "cohort_id", null: false
+    t.string "status", default: "starting", null: false
+    t.datetime "started_at"
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index [ "cohort_id" ], name: "index_live_sessions_on_cohort_id"
+    t.index [ "cohort_id" ], name: "index_live_sessions_one_active_per_cohort", unique: true, where: "((status)::text = ANY ((ARRAY['starting'::character varying, 'live'::character varying])::text[]))"
   end
 
   create_table "media", force: :cascade do |t|
@@ -138,6 +176,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_29_064201) do
   add_foreign_key "accounts", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "cohorts", "accounts"
+  add_foreign_key "live_session_participants", "live_sessions", on_delete: :cascade
+  add_foreign_key "live_session_participants", "users"
+  add_foreign_key "live_sessions", "cohorts"
   add_foreign_key "media", "accounts"
   add_foreign_key "media_files", "transcodes", column: "current_transcode_id", on_delete: :nullify
   add_foreign_key "media_files", "users"
