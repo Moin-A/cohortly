@@ -40,4 +40,11 @@ RSpec.describe LiveSessionParticipant, type: :model do
 
     expect(session.students.count).to eq(2)
   end
+
+  it "lets a user reach the live sessions they joined" do
+    student_user = user("student")
+    LiveSessionParticipant::Student.create!(live_session: session, user: student_user)
+
+    expect(student_user.live_sessions).to eq([ session ])
+  end
 end
