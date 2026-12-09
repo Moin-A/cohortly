@@ -39,6 +39,11 @@ module Api
       }, status:
     end
 
+    # { error: "<message>" } from api.errors.<key> in config/locales/en.yml.
+    def render_error(key, status)
+      render json: { error: t("api.errors.#{key}") }, status:
+    end
+
     def clear_refresh_cookie
       cookies.delete(Globals::REFRESH_COOKIE, path: Globals::REFRESH_COOKIE_PATH)
     end

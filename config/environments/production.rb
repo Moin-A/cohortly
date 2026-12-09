@@ -80,6 +80,17 @@ Rails.application.configure do
   config.active_record.attributes_for_inspect = [ :id ]
 
   # Enable DNS rebinding protection and other `Host` header attacks.
+  # Pages allowed to open /cable (the browser's Origin header). The React app
+  # connects straight to wss://www.cohortly.co.in/cable: Vercel's rewrites
+  # don't carry WebSockets. Sign-in is by access token, not cookie
+  # (ApplicationCable::Connection). The last entry is Vercel's preview URLs.
+  config.action_cable.allowed_request_origins = [
+    "https://www.cohortly.co.in",
+    "https://app.cohortly.co.in",
+    "https://cohortly-ui.vercel.app",
+    %r{\Ahttps://cohortly-ui-[a-z0-9-]+\.vercel\.app\z}
+  ]
+
   # config.hosts = [
   #   "example.com",     # Allow requests from example.com
   #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
