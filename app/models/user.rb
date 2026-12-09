@@ -9,6 +9,7 @@ class User < ApplicationRecord
 
   has_many :media_files, dependent: :destroy
   has_many :refresh_tokens, dependent: :delete_all
+  has_many :live_session_participants, dependent: :destroy
 
   validates :name, length: { maximum: Globals::USER_NAME_MAX_LENGTH }
 end
