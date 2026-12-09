@@ -119,6 +119,18 @@ RSpec.describe "API live sessions", :cloudflare_realtime, type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
+    it "says live video isn't set up when Cloudflare has no credentials" do
+      allow(Cloudflare::Realtime::Api::Session).to receive(:new).and_return(
+        Cloudflare::Realtime::Api::Session.new(configuration: Cloudflare::Realtime::Configuration.new(app_id: nil,
+                                                                                                  app_token: nil))
+      )
+
+      connect(teacher)
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(live_session.participants).to be_empty
+    end
+
     it "reports Cloudflare failures without saving a participant" do
       allow(Cloudflare::Realtime::Api::Session).to receive(:new).and_return(
         Cloudflare::Realtime::Api::Session.new(configuration: realtime_configuration,

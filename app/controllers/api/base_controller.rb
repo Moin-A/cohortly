@@ -10,6 +10,16 @@ module Api
     include ActionController::HttpAuthentication::Token::ControllerMethods
     include AbstractController::Translation # t() for messages in config/locales
 
+    # Live video (Cloudflare::Realtime) failing, for any action that calls it.
+    # rescue_from checks the last handler first, so NotConfigured (a kind of
+    # ApiError) must come after ApiError.
+    rescue_from Cloudflare::Realtime::ApiError do
+      render_error("live_session.video_unavailable", :bad_gateway)
+    end
+    rescue_from Cloudflare::Realtime::NotConfigured do
+      render_error("live_session.video_not_configured", :service_unavailable)
+    end
+
     private
 
     def current_user

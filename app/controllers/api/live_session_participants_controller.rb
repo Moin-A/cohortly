@@ -15,32 +15,26 @@ module Api
     before_action :set_live_session
 
     def create
-      return render_error("live_session.not_open", :conflict) unless open_to_current_user?
+      return render_error("live_session.not_open", :conflict) unless live_session.open_to?(current_user)
 
-      cloudflare_session = Cloudflare::Realtime::Api::Session.new.create
-      participant = participant_class.find_or_initialize_by(live_session: @live_session, user: current_user)
-      participant.update!(cloudflare_session_id: cloudflare_session.session_id, status: "connecting", left_at: nil)
+      participant = LiveSessions::Connect.call(live_session, current_user)
 
       render json: participant_json(participant), status: :created
-    rescue Cloudflare::Realtime::NotConfigured
-      render_error("live_session.video_not_configured", :service_unavailable)
-    rescue Cloudflare::Realtime::ApiError
-      render_error("live_session.video_unavailable", :bad_gateway)
     end
 
     private
 
+    attr_accessor :live_session
+
     def set_live_session
-      @live_session = LiveSession.find_by(id: params[:live_session_id])
-      render_error(:not_found, :not_found) unless @live_session&.cohort&.member?(current_user)
+      self.live_session = LiveSession.find_by(id: live_session_params)
+      render_error(:not_found, :not_found) unless live_session&.member?(current_user)
     end
 
-    def teacher? = @live_session.cohort.taught_by?(current_user)
-
-    def participant_class = teacher? ? LiveSessionParticipant::Teacher : LiveSessionParticipant::Student
-
-    # The teacher can connect until the class ends; students only once it's live.
-    def open_to_current_user? = teacher? ? !@live_session.ended? : @live_session.live?
+    # The live session's id, from the URL (/api/live_sessions/:live_session_id/participant).
+    def live_session_params
+      params.require(:live_session_id)
+    end
 
     def participant_json(participant)
       {
