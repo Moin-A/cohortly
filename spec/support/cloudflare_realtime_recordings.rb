@@ -19,6 +19,18 @@ module CloudflareRealtimeRecordings
     end
   end
 
+  # A client that replays several recordings, one per call, in this order,
+  # and fails if a call is made after the last one.
+  def replaying_in_order(*names)
+    steps = names.map { |name| replaying(name) }
+    lambda do |method, path, body|
+      step = steps.shift
+      raise "unexpected Cloudflare call: #{method.upcase} #{path}" unless step
+
+      step.call(method, path, body)
+    end
+  end
+
   def realtime_configuration
     Cloudflare::Realtime::Configuration.new(app_id: "app", app_token: "token")
   end
