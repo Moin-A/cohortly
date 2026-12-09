@@ -184,6 +184,27 @@ Not in v1.
   `sessions/new`, overwrite `cloudflare_session_id`, push tracks again, broadcast
   `tracks_changed`.
 
+### Next phase: Cloudflare call edge cases
+
+Not in v1.
+
+**In `Cloudflare::Sfu` (once, for every call):**
+- Short timeouts (5 to 10 seconds); these calls block a web request.
+- Retry 5xx and 429 once or twice with backoff; no retry on other 4xx.
+- 401 raises a distinct error and alerts: the secret is wrong or expired.
+- `tracks/new` can return 200 with per-track errors: check every track, not just the status.
+- Log session ID, status and duration; never the secret or full SDPs.
+
+**In the adapters:**
+- `sessions/new` succeeds but `tracks/new` fails: mark the participant `left` (and the live
+  session `ended` for the teacher), close the session.
+- `requiresImmediateRenegotiation` on a pull: the browser must answer before media flows.
+- A student pulls before the live session is `live`: reject with "not live yet".
+- The teacher reconnected during a pull: look up the new session, retry once.
+- Duplicate clicks: unique indexes, plus `with_lock` on the participant row.
+- Never call Cloudflare inside a database transaction: write the row, call, then update.
+  A Cloudflare session the database doesn't know about is harmless; Cloudflare times it out.
+
 ### Build order
 
 1. **Cloudflare app.** Create a Realtime SFU app in the dashboard. The App ID goes in config;
