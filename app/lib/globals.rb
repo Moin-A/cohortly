@@ -26,6 +26,12 @@ module Globals
   USER_SIGN_UP_TYPES = { "teach" => "Teacher", "learn" => "Student" }.freeze
   USER_DEFAULT_TYPE = "Student"
 
+  # Action Cable (/cable). A browser can't send "Authorization" on a
+  # WebSocket, so it first gets a ticket (POST /api/cable_ticket) and connects
+  # with /cable?ticket=... (ApplicationCable::Connection). Short-lived, since
+  # it travels in a URL.
+  CABLE_TICKET_TTL = 60.seconds
+
   # GraphQL (CohortlySchema): the largest query one request may send.
   GRAPHQL_MAX_DEPTH = 10
   GRAPHQL_MAX_COMPLEXITY = 200
