@@ -8,6 +8,14 @@ Rails.application.routes.draw do
       post :refresh
     end
     resources :users, only: :create
+
+    # Live classes (docs/superpowers/specs/2026-12-07-live-streaming-sfu-design.md).
+    resources :cohorts, only: [] do
+      resources :live_sessions, only: :create
+    end
+    resources :live_sessions, only: [] do
+      resource :participant, only: :create, controller: "live_session_participants"
+    end
   end
 
   # GraphQL for app data (CohortlySchema); same access token as /api.
