@@ -21,6 +21,10 @@ module Globals
 
   # Users
   USER_NAME_MAX_LENGTH = 100
+  # Sign-up's "Joining as" choice (params[:role]) → the User subclass (STI)
+  # to create. Anything else, or nothing, makes a Student.
+  USER_SIGN_UP_TYPES = { "teach" => "Teacher", "learn" => "Student" }.freeze
+  USER_DEFAULT_TYPE = "Student"
 
   # GraphQL (CohortlySchema): the largest query one request may send.
   GRAPHQL_MAX_DEPTH = 10
