@@ -164,6 +164,26 @@ the teacher participant's current `cloudflare_session_id` and `track_names`.
 A teacher who reconnects gets a new Cloudflare session. Rails updates `cloudflare_session_id` on
 the teacher's participant row and broadcasts `tracks_changed`, and students pull again.
 
+### Next phase: presence and auto-end
+
+Not in v1.
+
+- **Signals:** Action Cable `unsubscribed` (socket closed), the browser's
+  `RTCPeerConnection` state (`disconnected` / `failed`, reported over the channel), and a
+  heartbeat every 15 to 30 seconds that updates a new `last_seen_at` column on
+  `live_session_participants`.
+- **One event:** each signal only instruments `live_session.participant_left` with
+  `ActiveSupport::Notifications` (payload: participant, reason). One subscriber,
+  `LiveSessions::Presence`, marks the row `left` and, if no participant is still `connected`,
+  schedules `EndIdleLiveSessionJob` after a grace period of about 5 minutes.
+- **Auto-end:** the job rechecks, then sets the live session `ended`, closes leftover
+  Cloudflare sessions and broadcasts `stream_ended`. A periodic sweep (like
+  `SweepStuckTranscodesJob`) ends `live` sessions with no connected participant, and marks
+  participants with a stale `last_seen_at` as `left`.
+- **Teacher reconnect:** find the active live session's teacher participant row, call
+  `sessions/new`, overwrite `cloudflare_session_id`, push tracks again, broadcast
+  `tracks_changed`.
+
 ### Build order
 
 1. **Cloudflare app.** Create a Realtime SFU app in the dashboard. The App ID goes in config;
