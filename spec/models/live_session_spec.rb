@@ -36,4 +36,35 @@ RSpec.describe LiveSession, type: :model do
     expect(session.students).to eq([ student ])
     expect(session.participants).to contain_exactly(teacher, student)
   end
+
+  it "asks its cohort who teaches it and who may join" do
+    session = cohort.live_sessions.create!
+    student_user = Student.create!(email: "student@example.com", password: "password123")
+    cohort.enrollments.create!(student: student_user)
+    stranger = Student.create!(email: "stranger@example.com", password: "password123")
+
+    expect(session.taught_by?(teacher_user)).to be(true)
+    expect(session.taught_by?(student_user)).to be(false)
+    expect([ teacher_user, student_user, stranger ].map { |user| session.member?(user) }).to eq([ true, true, false ])
+  end
+
+  it "is open to its teacher until it ends, and to students only while live" do
+    session = cohort.live_sessions.create!
+    student_user = Student.create!(email: "student@example.com", password: "password123")
+
+    opens = LiveSession::STATUSES.to_h do |status|
+      session.update!(status:)
+      [ status, [ session.open_to?(teacher_user), session.open_to?(student_user) ] ]
+    end
+
+    expect(opens).to eq("starting" => [ true, false ], "live" => [ true, true ], "ended" => [ false, false ])
+  end
+
+  it "gives its teacher a Teacher participant and everyone else a Student one" do
+    session = cohort.live_sessions.create!
+    student_user = Student.create!(email: "student@example.com", password: "password123")
+
+    expect(session.participant_class_for(teacher_user)).to eq(LiveSessionParticipant::Teacher)
+    expect(session.participant_class_for(student_user)).to eq(LiveSessionParticipant::Student)
+  end
 end

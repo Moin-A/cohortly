@@ -14,4 +14,18 @@ class LiveSession < ApplicationRecord
   enum :status, STATUSES.index_by(&:itself), default: "starting"
 
   scope :active, -> { where(status: ACTIVE) }
+
+  # Who may take part is decided by the cohort: its teacher teaches every
+  # class, and its members (teacher or actively enrolled students) may join.
+  delegate :taught_by?, :member?, to: :cohort
+
+  # Whether a member may connect now: the teacher until the class ends,
+  # students only once it's live.
+  def open_to?(user) = taught_by?(user) ? !ended? : live?
+
+  # The kind of participant row this user gets: the cohort's teacher
+  # publishes, everyone else watches.
+  def participant_class_for(user)
+    taught_by?(user) ? LiveSessionParticipant::Teacher : LiveSessionParticipant::Student
+  end
 end
