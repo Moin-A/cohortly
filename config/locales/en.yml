@@ -40,6 +40,7 @@ en:
       not_allowed: "Not allowed to see this %{type}."
       not_found: "Not found."
       teacher_only: "Only the cohort's teacher can do this."
+      teachers_only: "Only teachers can create cohorts."
       live_session:
         already_live: "This cohort already has a live class."
         not_open: "This class isn't open to join right now."
