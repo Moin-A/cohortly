@@ -5,6 +5,8 @@ class Cohort < ApplicationRecord
   has_many :enrollments, dependent: :restrict_with_error
   has_many :students, through: :enrollments
   has_many :live_sessions, dependent: :destroy
+  has_many :chapters, -> { order(:position) }, inverse_of: :cohort, dependent: :destroy
+  has_many :activities, through: :chapters
 
   def taught_by?(user) = user.present? && teacher_id == user.id
 

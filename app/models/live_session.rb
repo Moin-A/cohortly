@@ -3,6 +3,8 @@
 # One live class for a cohort. Holds the class's own state only: who is
 # connected to Cloudflare, the teacher included, lives in its participants.
 class LiveSession < ApplicationRecord
+  include Activitable
+
   STATUSES = %w[starting live ended].freeze
   ACTIVE = %w[starting live].freeze
 
