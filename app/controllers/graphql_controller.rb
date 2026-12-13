@@ -12,7 +12,7 @@ class GraphqlController < Api::BaseController
       graphql_params[:query],
       variables:,
       operation_name: graphql_params[:operationName],
-      context: { current_user: }
+      context: { current_user:, base_url: request.base_url }
     )
     render json: result
   end

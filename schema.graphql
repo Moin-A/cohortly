@@ -1,9 +1,68 @@
+union Activitable = Assignment | Lesson | LiveSession | Quiz
+
+type Activity {
+  id: ID!
+  item: Activitable!
+  position: Int!
+  title: String!
+}
+
+type Assignment {
+  dueAt: ISO8601DateTime
+  id: ID!
+  instructions: String
+}
+
+type Chapter {
+  activities: [Activity!]!
+  id: ID!
+  position: Int!
+  title: String!
+}
+
+"""
+A cohort, with its chapters and their activities in order.
+"""
+type Cohort {
+  chapters: [Chapter!]!
+  description: String
+  endsAt: ISO8601DateTime
+  id: ID!
+
+  """
+  Opens the cohort's image (redirects to storage); null without one.
+  """
+  imageUrl: String
+  startsAt: ISO8601DateTime
+  title: String!
+}
+
 type Error {
   """
   The input it's about, in camelCase ("name").
   """
   field: String!
   message: String!
+}
+
+"""
+An ISO 8601-encoded datetime
+"""
+scalar ISO8601DateTime @specifiedBy(url: "https://tools.ietf.org/html/rfc3339")
+
+type Lesson {
+  body: String
+  durationMinutes: Int
+  id: ID!
+}
+
+type LiveSession {
+  endedAt: ISO8601DateTime
+  id: ID!
+  scheduledEndAt: ISO8601DateTime
+  scheduledStartAt: ISO8601DateTime
+  startedAt: ISO8601DateTime
+  status: String!
 }
 
 type Mutation {
@@ -17,9 +76,20 @@ type Mutation {
 
 type Query {
   """
+  A cohort you teach or are enrolled in; null otherwise.
+  """
+  cohort(id: ID!): Cohort
+
+  """
   The signed-in user, or null.
   """
   viewer: User
+}
+
+type Quiz {
+  durationMinutes: Int
+  id: ID!
+  opensAt: ISO8601DateTime
 }
 
 """
