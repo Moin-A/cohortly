@@ -10,6 +10,23 @@ RSpec.describe LiveSession, type: :model do
     expect(cohort.live_sessions.create!).to be_starting
   end
 
+  it "can be planned ahead without blocking a live class" do
+    planned = cohort.live_sessions.create!(status: "scheduled", scheduled_start_at: 1.day.from_now,
+                                           scheduled_end_at: 1.day.from_now + 90.minutes)
+
+    expect(planned).to be_scheduled
+    expect(cohort.live_sessions.active).to be_empty
+    expect(cohort.live_sessions.create!(status: "live")).to be_persisted
+  end
+
+  it "must end a planned class after it starts" do
+    planned = cohort.live_sessions.new(status: "scheduled", scheduled_start_at: 1.day.from_now,
+                                       scheduled_end_at: 1.day.from_now - 1.hour)
+
+    expect(planned).not_to be_valid
+    expect(planned.errors[:scheduled_end_at]).to eq([ "must be after the start" ])
+  end
+
   it "allows only one starting or live session per cohort" do
     cohort.live_sessions.create!(status: "live")
 
@@ -48,7 +65,7 @@ RSpec.describe LiveSession, type: :model do
     expect([ teacher_user, student_user, stranger ].map { |user| session.member?(user) }).to eq([ true, true, false ])
   end
 
-  it "is open to its teacher until it ends, and to students only while live" do
+  it "is open to its teacher from starting until it ends, and to students only while live" do
     session = cohort.live_sessions.create!
     student_user = Student.create!(email: "student@example.com", password: "password123")
 
@@ -57,7 +74,8 @@ RSpec.describe LiveSession, type: :model do
       [ status, [ session.open_to?(teacher_user), session.open_to?(student_user) ] ]
     end
 
-    expect(opens).to eq("starting" => [ true, false ], "live" => [ true, true ], "ended" => [ false, false ])
+    expect(opens).to eq("scheduled" => [ false, false ], "starting" => [ true, false ],
+                        "live" => [ true, true ], "ended" => [ false, false ])
   end
 
   it "gives its teacher a Teacher participant and everyone else a Student one" do

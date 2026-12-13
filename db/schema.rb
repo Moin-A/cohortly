@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_090100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -49,6 +49,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "activities", force: :cascade do |t|
+    t.bigint "chapter_id", null: false
+    t.string "title", null: false
+    t.integer "position", null: false
+    t.string "activitable_type", null: false
+    t.bigint "activitable_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["activitable_type", "activitable_id"], name: "index_activities_on_activitable", unique: true
+    t.index ["chapter_id", "position"], name: "index_activities_on_chapter_id_and_position", unique: true
+  end
+
+  create_table "assignments", force: :cascade do |t|
+    t.text "instructions"
+    t.datetime "due_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "chapters", force: :cascade do |t|
+    t.bigint "cohort_id", null: false
+    t.string "title", null: false
+    t.integer "position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cohort_id", "position"], name: "index_chapters_on_cohort_id_and_position", unique: true
+  end
+
   create_table "cohorts", force: :cascade do |t|
     t.bigint "teacher_id", null: false
     t.string "title", null: false
@@ -56,6 +84,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.datetime "ends_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "description"
     t.index ["teacher_id"], name: "index_cohorts_on_teacher_id"
   end
 
@@ -70,6 +99,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.index ["cohort_id", "student_id"], name: "index_enrollments_on_cohort_id_and_student_id", unique: true
     t.index ["cohort_id"], name: "index_enrollments_on_cohort_id"
     t.index ["student_id"], name: "index_enrollments_on_student_id"
+  end
+
+  create_table "lessons", force: :cascade do |t|
+    t.text "body"
+    t.integer "duration_minutes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "live_session_participants", force: :cascade do |t|
@@ -96,6 +132,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.datetime "ended_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "scheduled_start_at"
+    t.datetime "scheduled_end_at"
     t.index ["cohort_id"], name: "index_live_sessions_on_cohort_id"
     t.index ["cohort_id"], name: "index_live_sessions_one_active_per_cohort", unique: true, where: "((status)::text = ANY ((ARRAY['starting'::character varying, 'live'::character varying])::text[]))"
   end
@@ -129,6 +167,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.index ["current_transcode_id"], name: "index_media_files_on_current_transcode_id"
     t.index ["status"], name: "index_media_files_on_status"
     t.index ["user_id"], name: "index_media_files_on_user_id"
+  end
+
+  create_table "quizzes", force: :cascade do |t|
+    t.datetime "opens_at"
+    t.integer "duration_minutes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "refresh_tokens", force: :cascade do |t|
@@ -205,6 +250,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
   add_foreign_key "accounts", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "activities", "chapters"
+  add_foreign_key "chapters", "cohorts"
   add_foreign_key "cohorts", "users", column: "teacher_id"
   add_foreign_key "enrollments", "cohorts"
   add_foreign_key "enrollments", "users", column: "student_id"

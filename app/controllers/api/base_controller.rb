@@ -49,6 +49,12 @@ module Api
       }, status:
     end
 
+    # A cohort's image. The URL is stable; opening it redirects to a
+    # short-lived presigned link on the storage server. nil without one.
+    def cohort_image_url(cohort)
+      rails_blob_url(cohort.image) if cohort.image.attached?
+    end
+
     # { error: "<message>" } from api.errors.<key> in config/locales/en.yml.
     def render_error(key, status)
       render json: { error: t("api.errors.#{key}") }, status:

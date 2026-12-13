@@ -2,8 +2,12 @@
 
 # One live class for a cohort. Holds the class's own state only: who is
 # connected to Cloudflare, the teacher included, lives in its participants.
+# Planned ahead it's "scheduled" and an activity in a chapter; "Go live"
+# without a plan starts one straight away ("starting").
 class LiveSession < ApplicationRecord
-  STATUSES = %w[starting live ended].freeze
+  include Activitable
+
+  STATUSES = %w[scheduled starting live ended].freeze
   ACTIVE = %w[starting live].freeze
 
   belongs_to :cohort
@@ -15,17 +19,28 @@ class LiveSession < ApplicationRecord
 
   scope :active, -> { where(status: ACTIVE) }
 
+  validate :scheduled_end_after_start
+
   # Who may take part is decided by the cohort: its teacher teaches every
   # class, and its members (teacher or actively enrolled students) may join.
   delegate :taught_by?, :member?, to: :cohort
 
-  # Whether a member may connect now: the teacher until the class ends,
-  # students only once it's live.
-  def open_to?(user) = taught_by?(user) ? !ended? : live?
+  # Whether a member may connect now: the teacher once it's starting and
+  # until it ends, students only while it's live. A scheduled class is
+  # closed until it's started.
+  def open_to?(user) = taught_by?(user) ? status.in?(ACTIVE) : live?
 
   # The kind of participant row this user gets: the cohort's teacher
   # publishes, everyone else watches.
   def participant_class_for(user)
     taught_by?(user) ? LiveSessionParticipant::Teacher : LiveSessionParticipant::Student
+  end
+
+  private
+
+  def scheduled_end_after_start
+    return if scheduled_start_at.blank? || scheduled_end_at.blank? || scheduled_end_at > scheduled_start_at
+
+    errors.add(:scheduled_end_at, :after_start)
   end
 end

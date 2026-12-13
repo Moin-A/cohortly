@@ -30,6 +30,14 @@
 en:
   hello: "Hello world"
 
+  # Model validation messages (errors.add(:attr, :key)).
+  errors:
+    messages:
+      after_start: "must be after the start"
+      other_cohort: "must belong to the same cohort as the chapter"
+      image_type: "must be a JPEG, PNG or WebP image"
+      image_size: "must be 5 MB or smaller"
+
   # Error messages the React app shows (Api::*, GraphqlController, CohortlySchema).
   api:
     errors:
@@ -40,6 +48,8 @@ en:
       not_allowed: "Not allowed to see this %{type}."
       not_found: "Not found."
       teacher_only: "Only the cohort's teacher can do this."
+      teachers_only: "Only teachers can create cohorts."
+      image_missing: "Choose an image to upload."
       live_session:
         already_live: "This cohort already has a live class."
         not_open: "This class isn't open to join right now."
