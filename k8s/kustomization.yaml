@@ -19,6 +19,6 @@ resources:
 # new images out.
 images:
   - name: ghcr.io/moin-a/cohortly
-    newTag: "e48c0b8fbd14e41cc50c1392ec9189a23dcea535"
+    newTag: "7744accb59187dcb9b419cad96a8d5a4d8430fb5"
   - name: ghcr.io/moin-a/cohortly-embeddings
-    newTag: "e48c0b8fbd14e41cc50c1392ec9189a23dcea535"
+    newTag: "7744accb59187dcb9b419cad96a8d5a4d8430fb5"
