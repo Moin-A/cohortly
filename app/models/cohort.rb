@@ -34,6 +34,16 @@ class Cohort < ApplicationRecord
     end
   end
 
+  # The cohorts a user can see: the ones a teacher teaches, or the ones a
+  # student is actively enrolled in.
+  def self.visible_to(user)
+    case user
+    when Teacher then where(teacher: user)
+    when Student then where(id: user.enrollments.active.select(:cohort_id))
+    else none
+    end
+  end
+
   def taught_by?(user) = user.present? && teacher_id == user.id
 
   # Has an active enrollment (refunded and cancelled ones don't count).

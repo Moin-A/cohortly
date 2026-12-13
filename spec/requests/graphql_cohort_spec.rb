@@ -105,6 +105,33 @@ RSpec.describe "GraphQL cohort", type: :request do
     expect(json.dig("data", "cohort")).to be_nil
   end
 
+  describe "cohorts" do
+    def list(user)
+      headers = user ? { "Authorization" => "Bearer #{AccessToken.encode(user)}" } : {}
+      post "/graphql", params: { query: "{ cohorts { title scheduleStatus studentCount updatedAt } }" }, headers:, as: :json
+      response.parsed_body.dig("data", "cohorts")
+    end
+
+    it "lists a teacher's own cohorts, most recently updated first, with their active students" do
+      other = Cohort.create!(teacher:, title: "Web Development")
+      Cohort.create!(teacher: Teacher.create!(email: "other@example.com", password: "password123"), title: "Not mine")
+      cohort.enrollments.create!(student:)
+      cohort.enrollments.create!(student: Student.create!(email: "gone@example.com", password: "password123"), status: "refunded")
+      other.touch(time: 1.day.from_now)
+
+      expect(list(teacher).map { it.slice("title", "studentCount") })
+        .to eq([ { "title" => "Web Development", "studentCount" => 0 }, { "title" => "Product Design", "studentCount" => 1 } ])
+    end
+
+    it "lists only the cohorts a student is actively enrolled in, and nothing when signed out" do
+      cohort.enrollments.create!(student:)
+      Cohort.create!(teacher:, title: "Refunded").enrollments.create!(student:, status: "refunded")
+
+      expect(list(student).pluck("title")).to eq([ "Product Design" ])
+      expect(list(nil)).to eq([])
+    end
+  end
+
   # A 1x1 WebP.
   def file_fixture_webp = Base64.decode64("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==")
 

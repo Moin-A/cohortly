@@ -9,7 +9,7 @@ module Api
     before_action :require_teacher, only: :create
 
     def index
-      render json: { cohorts: cohorts.order(created_at: :desc).map { cohort_json(it) } }
+      render json: { cohorts: Cohort.visible_to(current_user).order(created_at: :desc).map { cohort_json(it) } }
     end
 
     def create
@@ -23,10 +23,6 @@ module Api
     end
 
     private
-
-    def cohorts
-      current_user.is_a?(Teacher) ? current_user.cohorts : current_user.cohorts.merge(Enrollment.active)
-    end
 
     def require_teacher
       render_error("teachers_only", :forbidden) unless current_user.is_a?(Teacher)

@@ -39,7 +39,13 @@ type Cohort {
   """
   scheduleStatus: String!
   startsAt: ISO8601DateTime
+
+  """
+  Students actively enrolled.
+  """
+  studentCount: Int!
   title: String!
+  updatedAt: ISO8601DateTime!
 }
 
 """
@@ -96,6 +102,11 @@ type Query {
   A cohort you teach or are enrolled in; null otherwise.
   """
   cohort(id: ID!): Cohort
+
+  """
+  Cohorts you teach or are enrolled in, most recently updated first.
+  """
+  cohorts: [Cohort!]!
 
   """
   The signed-in user, or null.

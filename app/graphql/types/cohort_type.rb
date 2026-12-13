@@ -11,6 +11,8 @@ module Types
     field :ends_at, GraphQL::Types::ISO8601DateTime
     field :schedule_status, String, null: false, description: "upcoming, ongoing or past, from the dates."
     field :image_url, String, description: "Opens the cohort's image (redirects to storage); null without one."
+    field :updated_at, GraphQL::Types::ISO8601DateTime, null: false
+    field :student_count, Int, null: false, description: "Students actively enrolled."
     field :chapters, [ ChapterType ], null: false
 
     # Only its teacher and actively enrolled students can see a cohort.
@@ -25,5 +27,7 @@ module Types
     end
 
     def chapters = dataload_association(:chapters)
+
+    def student_count = object.enrollments.active.count
   end
 end
