@@ -9,6 +9,7 @@ module Types
     field :description, String
     field :starts_at, GraphQL::Types::ISO8601DateTime
     field :ends_at, GraphQL::Types::ISO8601DateTime
+    field :schedule_status, String, null: false, description: "upcoming, ongoing or past, from the dates."
     field :image_url, String, description: "Opens the cohort's image (redirects to storage); null without one."
     field :chapters, [ ChapterType ], null: false
 
