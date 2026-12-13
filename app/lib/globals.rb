@@ -26,6 +26,12 @@ module Globals
   USER_SIGN_UP_TYPES = { "teach" => "Teacher", "learn" => "Student" }.freeze
   USER_DEFAULT_TYPE = "Student"
 
+  # Cohorts and their content (Cohort → Chapter → Activity).
+  COHORT_TITLE_MAX_LENGTH = 120
+  COHORT_DESCRIPTION_MAX_LENGTH = 500 # the counter in Create Cohort's Description
+  CHAPTER_TITLE_MAX_LENGTH = 120
+  ACTIVITY_TITLE_MAX_LENGTH = 160
+
   # Cohort image (Create Cohort's "Cohort Image"): the kinds and size accepted.
   COHORT_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
   COHORT_IMAGE_MAX_BYTES = 5.megabytes

@@ -30,13 +30,15 @@
 en:
   hello: "Hello world"
 
-  # Error messages the React app shows (Api::*, GraphqlController, CohortlySchema).
   # Model validation messages (errors.add(:attr, :key)).
   errors:
     messages:
+      after_start: "must be after the start"
+      other_cohort: "must belong to the same cohort as the chapter"
       image_type: "must be a JPEG, PNG or WebP image"
       image_size: "must be 5 MB or smaller"
 
+  # Error messages the React app shows (Api::*, GraphqlController, CohortlySchema).
   api:
     errors:
       sign_in_first: "Sign in first."

@@ -7,8 +7,24 @@
 class Activity < ApplicationRecord
   TYPES = %w[LiveSession Lesson Assignment Quiz].freeze
 
+  include Positioned
+  positioned_within :chapter_id
+
   belongs_to :chapter
   delegated_type :activitable, types: TYPES, dependent: :destroy
 
   delegate :cohort, to: :chapter
+
+  validates :title, presence: true, length: { maximum: Globals::ACTIVITY_TITLE_MAX_LENGTH }
+  validate :live_session_in_same_cohort
+
+  private
+
+  # A live session also belongs to its cohort directly (for "one live class
+  # at a time"), so it must be that chapter's cohort.
+  def live_session_in_same_cohort
+    return unless live_session? && chapter && activitable.cohort_id != chapter.cohort_id
+
+    errors.add(:activitable, :other_cohort)
+  end
 end
