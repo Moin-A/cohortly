@@ -13,8 +13,8 @@ RSpec.describe Video::TranscriptEvents, :rabbitmq do
     # passive: true only checks the queue exists — it doesn't try to
     # (re)assert arguments, so this can't conflict with what publish declared.
     queue = channel.queue(routing_key.tr(".", "_"), durable: true, passive: true)
-    delivery_info, _properties, payload = queue.pop
-    delivery_info && channel.ack(delivery_info.delivery_tag)
+    _delivery_info, _properties, payload = queue.pop # acknowledged as it's taken
+    queue.delete
     payload
   ensure
     begin
@@ -25,9 +25,13 @@ RSpec.describe Video::TranscriptEvents, :rabbitmq do
   end
 
   it "publishes a durable message a consumer can read back" do
-    described_class.publish(described_class::READY_ROUTING_KEY, { media_file_id: 1, transcode_id: 2 })
+    # Its own routing key (and so its own queue): the real transcript.ready
+    # queue may have the embeddings service consuming it, which would take
+    # the message before this spec reads it.
+    routing_key = "#{described_class::READY_ROUTING_KEY}.spec-#{SecureRandom.hex(4)}"
+    described_class.publish(routing_key, { media_file_id: 1, transcode_id: 2 })
 
-    payload = consume_one(described_class::READY_ROUTING_KEY)
+    payload = consume_one(routing_key)
 
     expect(JSON.parse(payload)).to eq("media_file_id" => 1, "transcode_id" => 2)
   end
