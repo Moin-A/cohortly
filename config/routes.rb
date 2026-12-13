@@ -12,6 +12,7 @@ Rails.application.routes.draw do
     # Live classes (docs/superpowers/specs/2026-12-07-live-streaming-sfu-design.md).
     resources :cohorts, only: %i[index create] do
       resources :live_sessions, only: :create
+      resource :image, only: %i[update destroy], controller: "cohort_images"
     end
     resources :live_sessions, only: [] do
       resource :participant, only: :create, controller: "live_session_participants"

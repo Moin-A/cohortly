@@ -26,6 +26,10 @@ module Globals
   USER_SIGN_UP_TYPES = { "teach" => "Teacher", "learn" => "Student" }.freeze
   USER_DEFAULT_TYPE = "Student"
 
+  # Cohort image (Create Cohort's "Cohort Image"): the kinds and size accepted.
+  COHORT_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
+  COHORT_IMAGE_MAX_BYTES = 5.megabytes
+
   # Action Cable (/cable). A browser can't send "Authorization" on a
   # WebSocket, but it can send subprotocols, so the React app offers
   # "Sec-WebSocket-Protocol: actioncable-v1-json, bearer, <access token>"

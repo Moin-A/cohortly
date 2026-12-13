@@ -38,7 +38,7 @@ module Api
 
     def cohort_json(cohort)
       cohort.as_json(only: %i[id title description starts_at ends_at teacher_id])
-            .merge("schedule_status" => cohort.schedule_status)
+            .merge("schedule_status" => cohort.schedule_status, "image_url" => cohort_image_url(cohort))
     end
   end
 end
