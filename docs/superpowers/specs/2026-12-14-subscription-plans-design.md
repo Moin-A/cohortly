@@ -105,10 +105,10 @@ the end of the current period) is decided in slice 4.
 | Plan | Seats | Max cohorts | Max activities per cohort | Price |
 |---|---|---|---|---|
 | Free | 20 | 1 | 3 | ₹0 |
-| Monthly | no cap | no cap | no cap | open |
+| Monthly | 50 | no cap | no cap | open |
 | Yearly | no cap | no cap | no cap | open (cheaper per month than Monthly) |
 
-"No cap" is stored as null. Monthly and Yearly differ only in billing period and price.
+"No cap" is stored as null.
 
 ### Open questions
 
