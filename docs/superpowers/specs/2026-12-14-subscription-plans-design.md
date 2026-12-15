@@ -75,10 +75,35 @@ cohort's activities (`cohort.activities`, already a `has_many :through` the chap
 `max_activities_per_cohort`. `Activity` already has `delegate :cohort, to: :chapter`, so the
 check reads `cohort.teacher.subscription` without new associations.
 
+**One shared concern for every limit.** The checks differ only in what they count and which
+limit they read, so they live in one concern with a class macro, the same pattern as
+`Positioned` / `positioned_within`. It is a separate module from `Positioned` (ordering and plan
+limits change for different reasons), included alongside it where needed:
+
+```ruby
+# Activity
+include PlanLimited
+limited_by :max_activities_per_cohort, scope: -> { cohort.activities }
+
+# Cohort
+include PlanLimited
+limited_by :max_cohorts, scope: -> { teacher.cohorts.published }
+```
+
+The macro registers a validation on create that reads the limit from the teacher's live
+subscription, skips the check when the limit is null (no cap), and otherwise compares the count
+of the scope's real rows with it. The scope is an argument because what is counted differs:
+activities per cohort, cohorts and seats per teacher. Seats sum `capacity` rather than count
+rows, so that check takes a sum instead of a count.
+
+**Indexes.** Limits are read from the one live subscription found by the `teacher_id` index, so
+the limit columns themselves need no index.
+
 ### Changing plans
 
-A teacher has one live subscription. Buying another plan closes the current row and creates a
-new one with the new plan's limits copied in. Timing (switch now with a prorated charge, or at
+A teacher has one live subscription, enforced by the partial unique index on `teacher_id`.
+Buying another plan closes the current row (cancelled or expired) and creates the new one in
+the same transaction, so a teacher is never left with two live subscriptions or none. Timing (switch now with a prorated charge, or at
 the end of the current period) is decided in slice 4.
 
 ### Edge cases (later slices)
