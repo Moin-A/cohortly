@@ -3,7 +3,7 @@
 ## Goal
 
 Teachers subscribe to one of three plans (Free, Monthly, Yearly). A plan sets limits, such as
-how many student seats and cohorts a teacher may have. Built in small slices, each safe to ship
+how many student seats, cohorts and activities per cohort a teacher may have. Built in small slices, each safe to ship
 on its own.
 
 ## Functional requirements
@@ -14,7 +14,8 @@ on its own.
 - Monthly and Yearly renew automatically through Razorpay.
 - Changing a plan's limits never changes what existing subscribers already bought.
 - When a paid subscription ends, the teacher falls back to Free. No data is deleted.
-- Creating or publishing a cohort is refused when it would go over the teacher's limits.
+- Creating or publishing a cohort, or adding an activity to a cohort, is refused when it would
+  go over the teacher's limits.
 
 ## Non-functional requirements
 
@@ -36,6 +37,7 @@ on its own.
 | `price_paise`, `currency` | 0 for Free; currency defaults to `INR`. |
 | `seat_count` | Student seats the plan gives. |
 | `max_cohorts` | Published cohorts allowed at once; null means no limit. |
+| `max_activities_per_cohort` | Activities allowed in one cohort, across all its chapters; null means no limit. |
 | `razorpay_plan_id` | Empty for Free. |
 | `active` | Retires a plan without deleting it. |
 
@@ -45,7 +47,7 @@ on its own.
 |---|---|
 | `teacher_id`, `plan_id` | |
 | `status` | `active`, `past_due`, `cancelled`, `expired`. |
-| `seat_count`, `max_cohorts`, `price_paise` | Copied from the plan at purchase. |
+| `seat_count`, `max_cohorts`, `max_activities_per_cohort`, `price_paise` | Copied from the plan at purchase. |
 | `current_period_start`, `current_period_end` | Empty for Free, which never expires. |
 | `cancel_at_period_end` | |
 | `razorpay_subscription_id` | Empty for Free. |
@@ -58,16 +60,20 @@ on its own.
 
 ### Checking limits
 
-Limits are about cohorts and seats, so the check starts at the cohort: cohort → teacher →
-subscription, one hop. It runs as a validation when a cohort is created or published:
+Every limit is read from the teacher's live subscription, never from the plan.
+
+**Cohorts and seats** start at the cohort: cohort → teacher → subscription, one hop. A
+validation runs when a cohort is created or published:
 
 - count the teacher's published cohorts against `max_cohorts`;
 - sum the `capacity` of their published cohorts against `seat_count`;
 - count only published cohorts, so drafts and archived cohorts use nothing.
 
-Activities are created through their own API (activity → chapter → cohort), but no plan limits
-activities, so they need no check. If one is ever added, `has_one :cohort, through: :chapter`
-gives the shortcut.
+**Activities** are created through their own API, under a chapter, so the check hops activity →
+chapter → cohort → teacher → subscription. A validation on `Activity` creation counts the
+cohort's activities (`cohort.activities`, already a `has_many :through` the chapters) against
+`max_activities_per_cohort`. `Activity` already has `delegate :cohort, to: :chapter`, so the
+check reads `cohort.teacher.subscription` without new associations.
 
 ### Changing plans
 
@@ -89,7 +95,7 @@ the end of the current period) is decided in slice 4.
 1. **Data only:** `plans` with Free, Monthly and Yearly rows; `subscriptions`; a backfill
    putting every existing teacher on Free; a Free subscription created at sign-up. No payments,
    no enforcement.
-2. **Limit checks:** the cohort validation above.
+2. **Limit checks:** the cohort and activity validations above.
 3. **Payments:** Razorpay Subscriptions for Monthly and Yearly, and the webhooks
    (`subscription.charged` moves the period forward, `subscription.halted` sets `past_due`).
 4. **Lifecycle:** upgrades, downgrades, cancelling, grace periods and expiry back to Free.
