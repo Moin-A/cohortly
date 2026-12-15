@@ -100,8 +100,18 @@ the end of the current period) is decided in slice 4.
    (`subscription.charged` moves the period forward, `subscription.halted` sets `past_due`).
 4. **Lifecycle:** upgrades, downgrades, cancelling, grace periods and expiry back to Free.
 
+### Plan limits
+
+| Plan | Seats | Max cohorts | Max activities per cohort | Price |
+|---|---|---|---|---|
+| Free | 20 | 1 | 3 | ₹0 |
+| Monthly | no cap | no cap | no cap | open |
+| Yearly | no cap | no cap | no cap | open (cheaper per month than Monthly) |
+
+"No cap" is stored as null. Monthly and Yearly differ only in billing period and price.
+
 ### Open questions
 
-- Seats and cohort limits per plan: Free = ?, Monthly = 30 seats for ₹2000?, Yearly = ?
+- Prices for Monthly and Yearly.
 - Do only teachers subscribe, or do students pay for anything besides cohort seats?
 - Upgrade mid-period: switch now with a prorated charge, or at the end of the period?
