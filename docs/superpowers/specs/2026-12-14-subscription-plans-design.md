@@ -105,8 +105,8 @@ the end of the current period) is decided in slice 4.
 | Plan | Seats | Max cohorts | Max activities per cohort | Price |
 |---|---|---|---|---|
 | Free | 20 | 1 | 3 | ₹0 |
-| Monthly | 50 | no cap | no cap | ₹2,000 a month |
-| Yearly | 60 | no cap | no cap | ₹22,000 a year (11 months of Monthly; one month free) |
+| Monthly | 40 | no cap | no cap | ₹2,000 a month |
+| Yearly | 50 | no cap | no cap | ₹22,000 a year (11 months of Monthly; one month free) |
 
 "No cap" is stored as null.
 
