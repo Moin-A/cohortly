@@ -5,6 +5,11 @@
 # no separate Course; running the same content again will be "duplicate
 # cohort".
 class Cohort < ApplicationRecord
+  include PlanLimited
+  # Counts every cohort the teacher has: cohorts have no draft/published
+  # status yet, so all of them count.
+  limited_by :max_cohorts, teacher: -> { teacher }, count: -> { teacher.cohorts }
+
   belongs_to :teacher
   has_many :enrollments, dependent: :restrict_with_error
   has_many :students, through: :enrollments

@@ -36,8 +36,12 @@ class Plan < ApplicationRecord
   end
 
   # A new active subscription for the teacher, with this plan's limits and
-  # price copied in.
+  # price copied in. Any live subscription is cancelled first, in the same
+  # transaction, so a teacher never has two (or none) live at once.
   def subscribe!(teacher)
-    teacher.subscriptions.create!(plan: self, price_paise: price_paise, currency: currency, **slice(*LIMITS).symbolize_keys)
+    transaction do
+      teacher.subscriptions.live.update_all(status: "cancelled", updated_at: Time.current)
+      teacher.subscriptions.create!(plan: self, price_paise: price_paise, currency: currency, **slice(*LIMITS).symbolize_keys)
+    end
   end
 end

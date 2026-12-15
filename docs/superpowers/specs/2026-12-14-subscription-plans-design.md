@@ -83,12 +83,17 @@ limits change for different reasons), included alongside it where needed:
 ```ruby
 # Activity
 include PlanLimited
-limited_by :max_activities_per_cohort, scope: -> { cohort.activities }
+limited_by :max_activities_per_cohort, teacher: -> { chapter&.cohort&.teacher }, count: -> { cohort.activities }
 
 # Cohort
 include PlanLimited
-limited_by :max_cohorts, scope: -> { teacher.cohorts.published }
+limited_by :max_cohorts, teacher: -> { teacher }, count: -> { teacher.cohorts }
 ```
+
+Cohorts have no draft/published status yet, so slice 2 counts all of a teacher's cohorts; it
+moves to `teacher.cohorts.published` once that status exists. The check runs only on create,
+so after a downgrade existing cohorts and activities can still be edited. A teacher with no
+live subscription can't create either.
 
 The macro registers a validation on create that reads the limit from the teacher's live
 subscription, skips the check when the limit is null (no cap), and otherwise compares the count
@@ -103,7 +108,8 @@ the limit columns themselves need no index.
 
 A teacher has one live subscription, enforced by the partial unique index on `teacher_id`.
 Buying another plan closes the current row (cancelled or expired) and creates the new one in
-the same transaction, so a teacher is never left with two live subscriptions or none. Timing (switch now with a prorated charge, or at
+the same transaction, so a teacher is never left with two live subscriptions or none. `Plan#subscribe!`
+does this: it cancels the live row, then creates the new one. Timing (switch now with a prorated charge, or at
 the end of the current period) is decided in slice 4.
 
 ### Edge cases (later slices)
@@ -134,6 +140,10 @@ the end of the current period) is decided in slice 4.
 | Yearly | 50 | no cap | no cap | ₹22,000 a year (11 months of Monthly; one month free) |
 
 "No cap" is stored as null.
+
+**Seats vs price.** Seats are fixed by the plan (Free caps a teacher at 20). The price of a
+cohort is set freely by the teacher and is not limited by any plan. The seat check waits for a
+`capacity` column on cohorts.
 
 ### Open questions
 

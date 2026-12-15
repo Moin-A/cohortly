@@ -17,7 +17,15 @@ RSpec.describe Subscription, type: :model do
   end
 
   it "allows only one live subscription per teacher" do
-    expect { Plan.find_by!(key: "monthly").subscribe!(teacher) }.to raise_error(ActiveRecord::RecordNotUnique)
+    expect { teacher.subscriptions.create!(plan: Plan.free) }.to raise_error(ActiveRecord::RecordNotUnique)
+  end
+
+  it "cancels the live subscription when the teacher changes plan" do
+    free = teacher.subscription
+    monthly = Plan.find_by!(key: "monthly").subscribe!(teacher)
+
+    expect(free.reload.status).to eq("cancelled")
+    expect(teacher.reload.subscription).to eq(monthly)
   end
 
   it "keeps ended subscriptions as history next to the live one" do

@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe Chapter, type: :model do
-  let(:teacher) { Teacher.create!(email: "teacher@example.com", password: "password123") }
+  let(:teacher) { on_plan(Teacher.create!(email: "teacher@example.com", password: "password123"), "monthly") }
   let(:cohort) { Cohort.create!(teacher:, title: "Product Design") }
 
   it "goes to the end of its cohort unless given a place" do

@@ -37,6 +37,14 @@ en:
       other_cohort: "must belong to the same cohort as the chapter"
       image_type: "must be a JPEG, PNG or WebP image"
       image_size: "must be 5 MB or smaller"
+      no_plan: "Your account has no active plan"
+      # Plan limits (PlanLimited): one message per subscription limit.
+      max_cohorts:
+        one: "Your plan allows 1 cohort. Upgrade to add more."
+        other: "Your plan allows %{count} cohorts. Upgrade to add more."
+      max_activities_per_cohort:
+        one: "Your plan allows 1 activity per cohort. Upgrade to add more."
+        other: "Your plan allows %{count} activities per cohort. Upgrade to add more."
 
   # Error messages the React app shows (Api::*, GraphqlController, CohortlySchema).
   api:

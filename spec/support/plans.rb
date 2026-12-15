@@ -2,6 +2,16 @@
 
 # The test database is built from schema.rb, which has no plan rows, and
 # every Teacher is subscribed to Free when created.
+module PlanHelpers
+  # Moves the teacher onto another plan, for specs that need more than Free
+  # allows (1 cohort, 3 activities per cohort).
+  def on_plan(teacher, key)
+    Plan.find_by!(key:).subscribe!(teacher)
+    teacher.reload
+  end
+end
+
 RSpec.configure do |config|
   config.before(:suite) { Plan.seed! }
+  config.include PlanHelpers
 end
