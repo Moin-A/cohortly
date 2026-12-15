@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_090100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -169,6 +169,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_090100) do
     t.index ["user_id"], name: "index_media_files_on_user_id"
   end
 
+  create_table "plans", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "name", null: false
+    t.string "interval", null: false
+    t.integer "price_paise", default: 0, null: false
+    t.string "currency", default: "INR", null: false
+    t.integer "seat_count"
+    t.integer "max_cohorts"
+    t.integer "max_activities_per_cohort"
+    t.string "razorpay_plan_id"
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_plans_on_key", unique: true
+  end
+
   create_table "quizzes", force: :cascade do |t|
     t.datetime "opens_at"
     t.integer "duration_minutes"
@@ -185,6 +201,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_090100) do
     t.datetime "updated_at", null: false
     t.index ["token_digest"], name: "index_refresh_tokens_on_token_digest", unique: true
     t.index ["user_id"], name: "index_refresh_tokens_on_user_id"
+  end
+
+  create_table "subscriptions", force: :cascade do |t|
+    t.bigint "teacher_id", null: false
+    t.bigint "plan_id", null: false
+    t.string "status", default: "active", null: false
+    t.integer "seat_count"
+    t.integer "max_cohorts"
+    t.integer "max_activities_per_cohort"
+    t.integer "price_paise", default: 0, null: false
+    t.string "currency", default: "INR", null: false
+    t.datetime "current_period_start"
+    t.datetime "current_period_end"
+    t.boolean "cancel_at_period_end", default: false, null: false
+    t.string "razorpay_subscription_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["plan_id"], name: "index_subscriptions_on_plan_id"
+    t.index ["razorpay_subscription_id"], name: "index_subscriptions_on_razorpay_subscription_id", unique: true
+    t.index ["teacher_id"], name: "index_subscriptions_on_teacher_id"
+    t.index ["teacher_id"], name: "index_subscriptions_one_live_per_teacher", unique: true, where: "((status)::text = ANY ((ARRAY['active'::character varying, 'past_due'::character varying])::text[]))"
   end
 
   create_table "transcode_chunks", force: :cascade do |t|
@@ -262,6 +299,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_090100) do
   add_foreign_key "media_files", "transcodes", column: "current_transcode_id", on_delete: :nullify
   add_foreign_key "media_files", "users"
   add_foreign_key "refresh_tokens", "users"
+  add_foreign_key "subscriptions", "plans"
+  add_foreign_key "subscriptions", "users", column: "teacher_id"
   add_foreign_key "transcode_chunks", "transcodes", on_delete: :cascade
   add_foreign_key "transcodes", "media_files"
 end
