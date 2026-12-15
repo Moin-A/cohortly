@@ -106,12 +106,12 @@ the end of the current period) is decided in slice 4.
 |---|---|---|---|---|
 | Free | 20 | 1 | 3 | ₹0 |
 | Monthly | 50 | no cap | no cap | ₹2,000 a month |
-| Yearly | no cap | no cap | no cap | open (cheaper per month than Monthly) |
+| Yearly | no cap | no cap | no cap | ₹22,000 a year (11 months of Monthly; one month free) |
 
 "No cap" is stored as null.
 
 ### Open questions
 
-- Yearly price, and whether Yearly also caps seats at 50.
+- Whether Yearly also caps seats at 50.
 - Do only teachers subscribe, or do students pay for anything besides cohort seats?
 - Upgrade mid-period: switch now with a prorated charge, or at the end of the period?
