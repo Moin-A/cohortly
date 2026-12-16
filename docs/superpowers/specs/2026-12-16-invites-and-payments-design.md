@@ -56,13 +56,14 @@ GraphQL, like the rest of the app.
 | `resendInvite(id)`, `revokeInvite(id)` | teacher | |
 | `createCampaignLink(cohortId, tag)` | teacher | Returns the public URL and post content. |
 | `invites(cohortId)`, `campaignLinks(cohortId)` | teacher | Status, clicks and payments. |
-| `cohortByToken(token)` | anyone | The public cohort page for an invite or campaign token. |
-| `createOrder(token)` | signed-in student | Creates the Razorpay order and a pending payment; returns the order id for checkout. |
+The student side is server-rendered Rails pages (see "Join flow stays in Rails"):
 
-REST:
-
-| Endpoint | What |
+| Route | What |
 |---|---|
+| `GET /join/:token` | Public cohort landing page, with Open Graph tags. |
+| `GET /join/:token/sign_up`, `/join/:token/sign_in` | Devise sign-up (as a Student) or sign-in, returning to the checkout. |
+| `GET /join/:token/checkout` | Signed-in student: checks seats, creates the Razorpay order and a `created` payment, opens Razorpay Checkout. |
+| `GET /join/:token/done` | "You're in" page, or "payment pending" until the webhook lands. |
 | `POST /webhooks/razorpay` | Verifies the signature, stores the event, processes it in a job. |
 
 ## Core entities
@@ -117,13 +118,15 @@ Needs `price_paise`, `currency` and `capacity` (seats, within the plan's `seat_c
 1. The student opens `/join/:token`. The token is looked up in invites, then campaign links;
    an invite moves to `opened`, a campaign link's `clicks_count` goes up.
 2. If already enrolled, they go straight to the cohort.
-3. They sign up or log in as a Student. For an email invite, the email must match.
-4. `createOrder` checks seats, creates a Razorpay order for the cohort price and a `created`
+3. They sign up or log in as a Student (Devise, in Rails). For an email invite, the email is
+   pre-filled and must match.
+4. The checkout page checks seats, creates a Razorpay order for the cohort price and a `created`
    payment, and the browser opens Razorpay Checkout.
 5. Razorpay sends `payment.captured`. The job marks the payment `paid` and, in one transaction
    with the cohort row locked, checks seats again and creates the active enrollment. An
    invite moves to `accepted`.
-6. The student lands in the cohort and gets the "you're in" email.
+6. The done page confirms it, the student gets the "you're in" email, and "Go to cohort" opens
+   the cohort in the React app.
 
 A cohort with price 0 skips steps 4–5: the enrollment is created directly.
 
@@ -162,9 +165,26 @@ them into the HTML before it goes out:
 - The visible page stays simple: cohort name at the top, teacher, price, what's included
   (lessons, live sessions), seats left and a "Join" button.
 
-"Join" hands over to the front-end app for sign-up and payment, carrying the token. Everything
-after that (sign-up, Razorpay Checkout, landing in the cohort) is in the front end, talking to
-the GraphQL API.
+### Join flow stays in Rails
+
+The whole student path, landing page → sign-up / sign-in → checkout → done, is server-rendered
+Rails, not the React app (cohortly-ui). Rails already has what it needs: Devise with its own
+views and `SessionsController`, Turbo and Stimulus. So:
+
+- **Sign-up and sign-in** use Devise's web forms, creating a `Student`, with the token kept in
+  the URL so they return to the checkout afterwards.
+- **Checkout** is a Rails page that creates the Razorpay order on the server; a small Stimulus
+  controller opens Razorpay Checkout (`checkout.js`) and, on success, goes to the done page.
+  The enrollment still comes only from the webhook; the done page waits for it (Turbo Stream
+  or a short refresh).
+- **Hand-off to the app:** "Go to cohort" opens the cohort in the React app. The student is
+  already signed in to Rails, so the hand-off issues the React app's refresh cookie (the same
+  one `Api::SessionsController` sets), and the app picks up the session without a second
+  login. If the two run on different domains, a one-time sign-in token in the link does the
+  same job.
+
+This keeps the student path in one place, with no GraphQL operations for it, and the landing
+page's link previews work for free.
 
 ### Campaign post
 
@@ -198,7 +218,7 @@ Facebook Login and Meta's app review, which is out of scope for now.
 
 1. **Cohort price and capacity** columns, plus the seat check against the plan.
 2. **Payments:** Razorpay orders, checkout, webhook, enrollment on payment.
-3. **Email invites:** table, mailer, the Rails `/join/:token` page with Open Graph tags, status tracking.
+3. **Email invites:** table, mailer, the Rails join flow (landing page with Open Graph tags, sign-up, checkout, done), status tracking.
 4. **Campaign links:** tags, click counts, generated captions and one-tap sharing.
 
 ### Open questions
