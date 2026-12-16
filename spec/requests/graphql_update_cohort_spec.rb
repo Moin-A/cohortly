@@ -59,4 +59,40 @@ RSpec.describe "GraphQL updateCohort", type: :request do
 
     expect(cohort.reload.title).to eq("Product Design")
   end
+
+  describe "price and seats" do
+    let(:update_cohort) do
+      <<~GQL
+        mutation($id: ID!, $pricePaise: Int, $capacity: Int) {
+          updateCohort(id: $id, pricePaise: $pricePaise, capacity: $capacity) {
+            cohort { pricePaise currency capacity maxCapacity canCharge }
+            errors { field message }
+          }
+        }
+      GQL
+    end
+
+    it "sets both on a paid plan" do
+      on_plan(teacher, "monthly")
+
+      expect(run(teacher, pricePaise: 1_500_00, capacity: 30).dig("data", "updateCohort")).to eq(
+        "cohort" => { "pricePaise" => 1_500_00, "currency" => "INR", "capacity" => 30, "maxCapacity" => 40, "canCharge" => true },
+        "errors" => []
+      )
+    end
+
+    it "says which field is wrong on Free" do
+      errors = run(teacher, pricePaise: 1_500_00, capacity: 30).dig("data", "updateCohort", "errors")
+
+      expect(errors.pluck("field")).to contain_exactly("pricePaise", "capacity")
+    end
+
+    it "doesn't tell students about the teacher's plan" do
+      cohort.enrollments.create!(student:)
+      post "/graphql", params: { query: %({ cohort(id: "#{cohort.id}") { maxCapacity canCharge } }) },
+                       headers: { "Authorization" => "Bearer #{AccessToken.encode(student)}" }, as: :json
+
+      expect(response.parsed_body.dig("data", "cohort")).to eq("maxCapacity" => nil, "canCharge" => false)
+    end
+  end
 end

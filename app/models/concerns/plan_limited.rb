@@ -27,7 +27,7 @@ module PlanLimited
   def plan_limit_reached(limit, teacher)
     return if teacher.nil?
 
-    subscription = teacher.subscription
+    subscription = teacher.current_subscription
     return errors.add(:base, :no_plan) if subscription.nil?
 
     maximum = subscription.public_send(limit)

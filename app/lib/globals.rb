@@ -36,19 +36,24 @@ module Globals
   COHORT_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
   COHORT_IMAGE_MAX_BYTES = 5.megabytes
 
+  # The most a cohort can cost a student: ₹10,00,000, in paise.
+  COHORT_PRICE_MAX_PAISE = 10_00_000_00
+
   # Subscription plans (Plan). PLAN_DEFAULTS are the launch plans, the same rows
   # the migrations leave; a nil limit means no cap. Changing them
   # here doesn't change plans already in a database.
   PLAN_INTERVALS = %w[none month year].freeze
   # The limit columns, copied from the plan onto each new subscription.
   PLAN_LIMITS = %i[seat_count max_cohorts max_activities_per_chapter max_chapters_per_cohort].freeze
+  # What the plan includes (yes or no), copied the same way.
+  PLAN_FEATURES = %i[paid_cohorts].freeze
   PLAN_DEFAULTS = [
     { key: "free", name: "Free", interval: "none", price_paise: 0,
-      seat_count: 20, max_cohorts: 1, max_activities_per_chapter: 3, max_chapters_per_cohort: 3 },
+      seat_count: 20, max_cohorts: 1, max_activities_per_chapter: 3, max_chapters_per_cohort: 3, paid_cohorts: false },
     { key: "monthly", name: "Monthly", interval: "month", price_paise: 2_000_00,
-      seat_count: 40, max_cohorts: nil, max_activities_per_chapter: nil, max_chapters_per_cohort: nil },
+      seat_count: 40, max_cohorts: nil, max_activities_per_chapter: nil, max_chapters_per_cohort: nil, paid_cohorts: true },
     { key: "yearly", name: "Yearly", interval: "year", price_paise: 22_000_00,
-      seat_count: 50, max_cohorts: nil, max_activities_per_chapter: nil, max_chapters_per_cohort: nil }
+      seat_count: 50, max_cohorts: nil, max_activities_per_chapter: nil, max_chapters_per_cohort: nil, paid_cohorts: true }
   ].freeze
 
   # Action Cable (/cable). A browser can't send "Authorization" on a

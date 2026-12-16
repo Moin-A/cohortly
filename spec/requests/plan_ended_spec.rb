@@ -14,7 +14,7 @@ RSpec.describe "A teacher whose plan has ended", type: :request do
 
   before do
     cohort.enrollments.create!(student:)
-    teacher.subscription.update!(status: "expired")
+    teacher.current_subscription.update!(status: "expired")
   end
 
   def as(user) = { "Authorization" => "Bearer #{AccessToken.encode(user)}" }

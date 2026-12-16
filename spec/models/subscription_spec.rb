@@ -6,7 +6,7 @@ RSpec.describe Subscription, type: :model do
   let(:teacher) { Teacher.create!(email: "teacher@example.com", password: "password123") }
 
   it "puts every new teacher on Free" do
-    expect(teacher.subscription).to have_attributes(plan: Plan.free, status: "active", seat_count: 20,
+    expect(teacher.current_subscription).to have_attributes(plan: Plan.free, status: "active", seat_count: 20,
                                                     max_cohorts: 1, max_activities_per_chapter: 3, max_chapters_per_cohort: 3)
   end
 
@@ -21,18 +21,18 @@ RSpec.describe Subscription, type: :model do
   end
 
   it "cancels the live subscription when the teacher changes plan" do
-    free = teacher.subscription
-    monthly = Plan.find_by!(key: "monthly").subscribe!(teacher)
+    free = teacher.current_subscription
+    monthly = teacher.subscribe_to!(Plan.find_by!(key: "monthly"))
 
     expect(free.reload.status).to eq("cancelled")
-    expect(teacher.reload.subscription).to eq(monthly)
+    expect(teacher.reload.current_subscription).to eq(monthly)
   end
 
   it "keeps ended subscriptions as history next to the live one" do
-    teacher.subscription.update!(status: "expired")
-    monthly = Plan.find_by!(key: "monthly").subscribe!(teacher)
+    teacher.current_subscription.update!(status: "expired")
+    monthly = teacher.subscribe_to!(Plan.find_by!(key: "monthly"))
 
     expect(teacher.subscriptions.count).to eq(2)
-    expect(teacher.reload.subscription).to eq(monthly)
+    expect(teacher.reload.current_subscription).to eq(monthly)
   end
 end

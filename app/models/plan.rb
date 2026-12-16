@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # One plan in the price list (Free, Monthly, Yearly). A null limit means no
-# cap. A teacher never reads limits from here: subscribe! copies them onto
-# the subscription, so changing a plan only affects new subscriptions.
+# cap. A teacher never reads limits from here: subscribing copies its terms
+# onto the subscription, so changing a plan only affects new subscriptions.
 class Plan < ApplicationRecord
   has_many :subscriptions, dependent: :restrict_with_error
 
@@ -21,13 +21,6 @@ class Plan < ApplicationRecord
     Globals::PLAN_DEFAULTS.each { |attributes| find_or_create_by!(key: attributes[:key]) { |plan| plan.assign_attributes(attributes) } }
   end
 
-  # A new active subscription for the teacher, with this plan's limits and
-  # price copied in. Any live subscription is cancelled first, in the same
-  # transaction, so a teacher never has two (or none) live at once.
-  def subscribe!(teacher)
-    transaction do
-      teacher.subscriptions.live.update_all(status: "cancelled", updated_at: Time.current)
-      teacher.subscriptions.create!(plan: self, price_paise: price_paise, currency: currency, **slice(*Globals::PLAN_LIMITS).symbolize_keys)
-    end
-  end
+  # What a teacher gets by subscribing now: the price, limits and features.
+  def terms = slice(:price_paise, :currency, *Globals::PLAN_LIMITS, *Globals::PLAN_FEATURES)
 end

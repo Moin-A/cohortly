@@ -13,6 +13,11 @@ module Types
     field :image_url, String, description: "Opens the cohort's image (redirects to storage); null without one."
     field :updated_at, GraphQL::Types::ISO8601DateTime, null: false
     field :student_count, Int, null: false, description: "Students actively enrolled."
+    field :price_paise, Int, null: false, description: "What a student pays to join, in paise; 0 is free."
+    field :currency, String, null: false
+    field :capacity, Int, description: "Seats for students; null until the teacher sets it."
+    field :max_capacity, Int, description: "For its teacher: the most seats their plan leaves for it. Null means no cap."
+    field :can_charge, Boolean, null: false, description: "Whether your plan lets you set a price on it."
     field :can_edit, Boolean, null: false, description: "Whether you can change it: you teach it, and your plan hasn't ended."
     field :chapters, [ ChapterType ], null: false
 
@@ -30,6 +35,12 @@ module Types
     def chapters = dataload_association(:chapters)
 
     def student_count = object.enrollments.active.count
+
+    def max_capacity
+      object.max_capacity if object.taught_by?(current_user)
+    end
+
+    def can_charge = object.taught_by?(current_user) && object.can_charge?
 
     def can_edit = object.taught_by?(current_user) && !object.teacher.plan_ended?
   end

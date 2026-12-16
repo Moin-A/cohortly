@@ -38,6 +38,12 @@ en:
       image_type: "must be a JPEG, PNG or WebP image"
       image_size: "must be 5 MB or smaller"
       no_plan: "Your plan has ended. Renew to continue."
+      price_max: "can't be more than ₹10,00,000"
+      paid_plan_only: "needs a paid plan. Upgrade to charge for a cohort."
+      below_enrolled:
+        one: "can't be fewer than the 1 student already enrolled"
+        other: "can't be fewer than the %{count} students already enrolled"
+      over_plan: "can't be more than %{count}. Your plan has %{seats}, shared by all your cohorts."
       # Plan limits (PlanLimited): one message per subscription limit.
       max_cohorts:
         one: "Your plan allows 1 cohort. Upgrade to add more."
@@ -48,6 +54,12 @@ en:
       max_chapters_per_cohort:
         one: "Your plan allows 1 chapter per cohort. Upgrade to add more."
         other: "Your plan allows %{count} chapters per cohort. Upgrade to add more."
+
+  activerecord:
+    attributes:
+      cohort:
+        price_paise: "Price"
+        capacity: "Seats"
 
   # Error messages the React app shows (Api::*, GraphqlController, CohortlySchema).
   api:

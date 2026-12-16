@@ -20,8 +20,14 @@ class Cohort < ApplicationRecord
 
   validates :title, presence: true, length: { maximum: Globals::COHORT_TITLE_MAX_LENGTH }
   validates :description, length: { maximum: Globals::COHORT_DESCRIPTION_MAX_LENGTH }
+  validates :price_paise, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :price_paise, comparison: { less_than_or_equal_to: Globals::COHORT_PRICE_MAX_PAISE, message: :price_max }, allow_nil: true
+  validates :capacity, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validate :ends_after_start
   validate :acceptable_image
+  validate :price_on_paid_plan, if: :will_save_change_to_price_paise?
+  validate :seats_for_enrolled_students, if: :will_save_change_to_capacity?
+  validate :seats_within_plan
 
   # Rows where the date column is unset, or at or after now.
   scope :unset_or_from, ->(column, now = Time.current) { where(column => nil).or(where(column => now..)) }
@@ -49,6 +55,20 @@ class Cohort < ApplicationRecord
     end
   end
 
+  # The most seats this cohort can have: the plan's, less what the teacher's
+  # other cohorts have taken. Finished cohorts give theirs back. nil means
+  # no cap.
+  def max_capacity
+    seats = teacher.current_subscription&.seat_count
+    return if seats.nil?
+
+    taken = teacher.cohorts.unset_or_from(:ends_at).where.not(id:).sum(:capacity)
+    [ seats - taken, 0 ].max
+  end
+
+  # Whether the teacher's plan lets them charge for it.
+  def can_charge? = teacher.current_subscription&.paid_cohorts || false
+
   def taught_by?(user) = user.present? && teacher_id == user.id
 
   # Has an active enrollment (refunded and cancelled ones don't count).
@@ -63,6 +83,26 @@ class Cohort < ApplicationRecord
     return if starts_at.blank? || ends_at.blank? || ends_at > starts_at
 
     errors.add(:ends_at, :after_start)
+  end
+
+  def price_on_paid_plan
+    errors.add(:price_paise, :paid_plan_only) if price_paise.to_i.positive? && teacher && !can_charge?
+  end
+
+  def seats_for_enrolled_students
+    enrolled = enrollments.active.count
+    errors.add(:capacity, :below_enrolled, count: enrolled) if capacity.to_i < enrolled
+  end
+
+  # Checked when seats are added, or a finished cohort is reopened. Not on
+  # other edits, so a teacher over their limit after changing plan can still
+  # make them.
+  def seats_within_plan
+    return if teacher.nil? || capacity.nil? || schedule_status == "past"
+    return unless capacity > capacity_was.to_i || ends_at_was&.past?
+
+    maximum = max_capacity
+    errors.add(:capacity, :over_plan, count: maximum, seats: teacher.current_subscription.seat_count) if maximum && capacity > maximum
   end
 
   # A JPEG, PNG or WebP up to COHORT_IMAGE_MAX_BYTES. The type comes from the

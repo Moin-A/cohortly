@@ -60,7 +60,7 @@ on its own.
 
 - Partial unique index on `teacher_id` where `status` is `active` or `past_due`: one live
   subscription per teacher.
-- `Teacher has_one :subscription` (the live one) and `has_many :subscriptions` (history).
+- `Teacher has_many :subscriptions` (all of them, history included); `Teacher#current_subscription` finds the live one.
 
 ## Deep dive
 
@@ -79,7 +79,7 @@ validation runs when a cohort is created or published:
 chapter → cohort → teacher → subscription. A validation on `Activity` creation counts the
 chapter's activities (`chapter.activities`) against
 `max_activities_per_chapter`. `Activity` already has `delegate :cohort, to: :chapter`, so the
-check reads `cohort.teacher.subscription` without new associations.
+check reads `cohort.teacher.current_subscription` without new associations.
 
 **One shared concern for every limit.** The checks differ only in what they count and which
 limit they read, so they live in one concern with a class macro, the same pattern as
@@ -118,7 +118,7 @@ the limit columns themselves need no index.
 
 A teacher has one live subscription, enforced by the partial unique index on `teacher_id`.
 Buying another plan closes the current row (cancelled or expired) and creates the new one in
-the same transaction, so a teacher is never left with two live subscriptions or none. `Plan#subscribe!`
+the same transaction, so a teacher is never left with two live subscriptions or none. `Teacher#subscribe_to!`
 does this: it cancels the live row, then creates the new one. Timing (switch now with a prorated charge, or at
 the end of the current period) is decided in slice 4.
 
