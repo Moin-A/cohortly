@@ -32,14 +32,14 @@ module Mutations
       current_user || raise(GraphQL::ExecutionError.new(I18n.t("api.errors.sign_in_first"), extensions: { code: "UNAUTHENTICATED" }))
     end
 
-    # The cohort, if the signed-in user teaches it. Outsiders get "not found",
-    # so they can't tell it exists; its students get "only the teacher".
+    # Raises unless the signed-in user teaches the cohort. Outsiders get "not found",
+    # so they can't tell it exists; its students get "only the teacher". A
+    # teacher whose plan has ended can't change it (Teacher#plan_ended?).
     def require_teacher_of!(cohort)
       user = require_user!
       raise GraphQL::ExecutionError.new(I18n.t("api.errors.not_found"), extensions: { code: "NOT_FOUND" }) unless cohort&.member?(user)
-      return cohort if cohort.taught_by?(user)
-
-      raise GraphQL::ExecutionError.new(I18n.t("api.errors.teacher_only"), extensions: { code: "FORBIDDEN" })
+      raise GraphQL::ExecutionError.new(I18n.t("api.errors.teacher_only"), extensions: { code: "FORBIDDEN" }) unless cohort.taught_by?(user)
+      raise GraphQL::ExecutionError.new(I18n.t("api.errors.plan_ended"), extensions: { code: "PLAN_ENDED" }) if cohort.teacher.plan_ended?
     end
 
     def errors_for(record)

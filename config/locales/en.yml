@@ -37,14 +37,17 @@ en:
       other_cohort: "must belong to the same cohort as the chapter"
       image_type: "must be a JPEG, PNG or WebP image"
       image_size: "must be 5 MB or smaller"
-      no_plan: "Your account has no active plan"
+      no_plan: "Your plan has ended. Renew to continue."
       # Plan limits (PlanLimited): one message per subscription limit.
       max_cohorts:
         one: "Your plan allows 1 cohort. Upgrade to add more."
         other: "Your plan allows %{count} cohorts. Upgrade to add more."
-      max_activities_per_cohort:
-        one: "Your plan allows 1 activity per cohort. Upgrade to add more."
-        other: "Your plan allows %{count} activities per cohort. Upgrade to add more."
+      max_activities_per_chapter:
+        one: "Your plan allows 1 activity per chapter. Upgrade to add more."
+        other: "Your plan allows %{count} activities per chapter. Upgrade to add more."
+      max_chapters_per_cohort:
+        one: "Your plan allows 1 chapter per cohort. Upgrade to add more."
+        other: "Your plan allows %{count} chapters per cohort. Upgrade to add more."
 
   # Error messages the React app shows (Api::*, GraphqlController, CohortlySchema).
   api:
@@ -57,6 +60,7 @@ en:
       not_found: "Not found."
       teacher_only: "Only the cohort's teacher can do this."
       teachers_only: "Only teachers can create cohorts."
+      plan_ended: "Your plan has ended. Renew to continue."
       image_missing: "Choose an image to upload."
       live_session:
         already_live: "This cohort already has a live class."
