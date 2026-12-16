@@ -150,10 +150,26 @@ full.
 Built with Action Mailer, sent from jobs, through a transactional provider (SES, Postmark or
 Resend).
 
+### Public cohort page (served by Rails)
+
+`/join/:token` is a server-rendered Rails page, not part of the front-end app. WhatsApp,
+Instagram and LinkedIn build link previews by reading the page's meta tags without running
+JavaScript, and those tags differ for every cohort, so Rails looks up the cohort and writes
+them into the HTML before it goes out:
+
+- Open Graph tags: `og:title` (cohort name), `og:description` (teacher, price, what's
+  included), `og:image` (cohort image), `og:url`.
+- The visible page stays simple: cohort name at the top, teacher, price, what's included
+  (lessons, live sessions), seats left and a "Join" button.
+
+"Join" hands over to the front-end app for sign-up and payment, carrying the token. Everything
+after that (sign-up, Razorpay Checkout, landing in the cohort) is in the front end, talking to
+the GraphQL API.
+
 ### Campaign post
 
-The public cohort page has Open Graph tags (image, title, price) so the link previews well
-when shared. The teacher gets the post text and image to copy, plus the link.
+The teacher gets the post text and image to copy, plus the link. The link previews well
+because of the Rails page above.
 
 ### Edge cases
 
@@ -166,8 +182,8 @@ when shared. The teacher gets the post text and image to copy, plus the link.
 
 1. **Cohort price and capacity** columns, plus the seat check against the plan.
 2. **Payments:** Razorpay orders, checkout, webhook, enrollment on payment.
-3. **Email invites:** table, mailer, `/join/:token`, status tracking.
-4. **Campaign links:** tags, click counts, Open Graph cohort page.
+3. **Email invites:** table, mailer, the Rails `/join/:token` page with Open Graph tags, status tracking.
+4. **Campaign links:** tags, click counts.
 
 ### Open questions
 
