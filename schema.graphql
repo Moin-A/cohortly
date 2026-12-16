@@ -32,10 +32,21 @@ A cohort, with its chapters and their activities in order.
 """
 type Cohort {
   """
+  Whether your plan lets you set a price on it.
+  """
+  canCharge: Boolean!
+
+  """
   Whether you can change it: you teach it, and your plan hasn't ended.
   """
   canEdit: Boolean!
+
+  """
+  Seats for students; null until the teacher sets it.
+  """
+  capacity: Int
   chapters: [Chapter!]!
+  currency: String!
   description: String
   endsAt: ISO8601DateTime
   id: ID!
@@ -44,6 +55,16 @@ type Cohort {
   Opens the cohort's image (redirects to storage); null without one.
   """
   imageUrl: String
+
+  """
+  For its teacher: the most seats their plan leaves for it. Null means no cap.
+  """
+  maxCapacity: Int
+
+  """
+  What a student pays to join, in paise; 0 is free.
+  """
+  pricePaise: Int!
 
   """
   upcoming, ongoing or past, from the dates.
@@ -146,7 +167,22 @@ type Mutation {
   createCohort(description: String, endsAt: ISO8601DateTime, startsAt: ISO8601DateTime, title: String!): CreateCohortPayload!
   deleteActivity(id: ID!): DeleteActivityPayload!
   deleteChapter(id: ID!): DeleteChapterPayload!
-  updateCohort(description: String, endsAt: ISO8601DateTime, id: ID!, startsAt: ISO8601DateTime, title: String): UpdateCohortPayload!
+  updateCohort(
+    """
+    Seats, within the plan's (Cohort.maxCapacity).
+    """
+    capacity: Int
+    description: String
+    endsAt: ISO8601DateTime
+    id: ID!
+
+    """
+    0 for free. Above 0 needs a paid plan.
+    """
+    pricePaise: Int
+    startsAt: ISO8601DateTime
+    title: String
+  ): UpdateCohortPayload!
   updateProfile(
     """
     Display name; empty clears it.

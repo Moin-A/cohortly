@@ -13,4 +13,6 @@ class Subscription < ApplicationRecord
   enum :status, STATUSES.index_by(&:itself), default: "active"
 
   scope :live, -> { where(status: LIVE) }
+
+  def cancel! = update!(status: "cancelled")
 end

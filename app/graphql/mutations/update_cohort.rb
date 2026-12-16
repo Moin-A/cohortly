@@ -13,6 +13,9 @@ module Mutations
     argument :starts_at, GraphQL::Types::ISO8601DateTime, required: false
     argument :ends_at, GraphQL::Types::ISO8601DateTime, required: false
 
+    argument :price_paise, Int, required: false, description: "0 for free. Above 0 needs a paid plan."
+    argument :capacity, Int, required: false, description: "Seats, within the plan's (Cohort.maxCapacity)."
+
     field :cohort, Types::CohortType, description: "The cohort after the change, or null if it was refused."
     field :errors, [ Types::ErrorType ], null: false
 

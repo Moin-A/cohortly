@@ -46,7 +46,7 @@ RSpec.describe PlanLimited, type: :model do
   end
 
   it "refuses when the teacher has no live plan" do
-    teacher.subscription.update!(status: "expired")
+    teacher.current_subscription.update!(status: "expired")
     cohort = Cohort.create(teacher: teacher.reload, title: "Product Design")
 
     expect(cohort.errors[:base]).to eq([ "Your plan has ended. Renew to continue." ])
