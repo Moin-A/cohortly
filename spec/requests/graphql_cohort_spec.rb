@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe "GraphQL cohort", type: :request do
-  let(:teacher) { Teacher.create!(email: "teacher@example.com", password: "password123") }
+  let(:teacher) { on_plan(Teacher.create!(email: "teacher@example.com", password: "password123"), "monthly") }
   let(:student) { Student.create!(email: "student@example.com", password: "password123") }
   let(:cohort) { Cohort.create!(teacher:, title: "Product Design", description: "From idea to prototype.") }
   let(:json) { response.parsed_body }

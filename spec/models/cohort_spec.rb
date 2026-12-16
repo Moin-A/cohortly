@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe Cohort, type: :model do
-  let(:teacher) { Teacher.create!(email: "teacher@example.com", password: "password123") }
+  let(:teacher) { on_plan(Teacher.create!(email: "teacher@example.com", password: "password123"), "monthly") }
   let(:now) { Time.zone.parse("2026-12-10 12:00") }
 
   def cohort(**attributes) = Cohort.new(teacher:, title: "Product Design", **attributes)

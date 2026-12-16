@@ -9,6 +9,8 @@ class Activity < ApplicationRecord
 
   include Positioned
   positioned_within :chapter_id
+  include PlanLimited
+  limited_by :max_activities_per_cohort, teacher: -> { chapter&.cohort&.teacher }, count: -> { cohort.activities }
 
   belongs_to :chapter
   delegated_type :activitable, types: TYPES, dependent: :destroy
