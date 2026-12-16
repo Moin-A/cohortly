@@ -16,13 +16,17 @@ class Cohort < ApplicationRecord
   has_many :live_sessions, dependent: :destroy
   has_many :chapters, -> { order(:position) }, inverse_of: :cohort, dependent: :destroy
   has_many :activities, through: :chapters
+  has_one :join_link, dependent: :destroy
   has_one_attached :image
+
+  enum :status, Globals::COHORT_STATUSES.index_by(&:itself), default: "draft"
 
   validates :title, presence: true, length: { maximum: Globals::COHORT_TITLE_MAX_LENGTH }
   validates :description, length: { maximum: Globals::COHORT_DESCRIPTION_MAX_LENGTH }
   validates :price_paise, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :price_paise, comparison: { less_than_or_equal_to: Globals::COHORT_PRICE_MAX_PAISE, message: :price_max }, allow_nil: true
   validates :capacity, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
+  validates :capacity, presence: { message: :needed_to_publish }, if: :published?
   validate :ends_after_start
   validate :acceptable_image
   validate :price_on_paid_plan, if: :will_save_change_to_price_paise?
@@ -52,6 +56,15 @@ class Cohort < ApplicationRecord
     when Teacher then where(teacher: user)
     when Student then where(id: user.enrollments.active.select(:cohort_id))
     else none
+    end
+  end
+
+  # Publishes it and creates its join link, once: submitting again changes
+  # nothing. False, with errors, when it isn't ready. The lock keeps a double
+  # click from creating two links.
+  def submit
+    with_lock do
+      update(status: "published") && (join_link || create_join_link!).present?
     end
   end
 

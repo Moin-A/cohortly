@@ -5,6 +5,7 @@ module Types
     field :update_profile, mutation: Mutations::UpdateProfile
     field :create_cohort, mutation: Mutations::CreateCohort
     field :update_cohort, mutation: Mutations::UpdateCohort
+    field :submit_cohort, mutation: Mutations::SubmitCohort
     field :create_chapter, mutation: Mutations::CreateChapter
     field :delete_chapter, mutation: Mutations::DeleteChapter
     field :create_activity, mutation: Mutations::CreateActivity
