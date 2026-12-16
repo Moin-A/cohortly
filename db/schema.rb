@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -88,6 +88,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
     t.integer "price_paise", default: 0, null: false
     t.string "currency", default: "INR", null: false
     t.integer "capacity"
+    t.string "status", default: "draft", null: false
     t.index ["teacher_id"], name: "index_cohorts_on_teacher_id"
   end
 
@@ -102,6 +103,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
     t.index ["cohort_id", "student_id"], name: "index_enrollments_on_cohort_id_and_student_id", unique: true
     t.index ["cohort_id"], name: "index_enrollments_on_cohort_id"
     t.index ["student_id"], name: "index_enrollments_on_student_id"
+  end
+
+  create_table "join_links", force: :cascade do |t|
+    t.bigint "cohort_id", null: false
+    t.string "token", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cohort_id"], name: "index_join_links_on_cohort_id", unique: true
+    t.index ["token"], name: "index_join_links_on_token", unique: true
   end
 
   create_table "lessons", force: :cascade do |t|
@@ -301,6 +312,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_150000) do
   add_foreign_key "cohorts", "users", column: "teacher_id"
   add_foreign_key "enrollments", "cohorts"
   add_foreign_key "enrollments", "users", column: "student_id"
+  add_foreign_key "join_links", "cohorts"
   add_foreign_key "live_session_participants", "live_sessions", on_delete: :cascade
   add_foreign_key "live_session_participants", "users"
   add_foreign_key "live_sessions", "cohorts"

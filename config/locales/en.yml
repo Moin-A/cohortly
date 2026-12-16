@@ -38,6 +38,7 @@ en:
       image_type: "must be a JPEG, PNG or WebP image"
       image_size: "must be 5 MB or smaller"
       no_plan: "Your plan has ended. Renew to continue."
+      needed_to_publish: "need to be set before students can join"
       price_max: "can't be more than ₹10,00,000"
       paid_plan_only: "needs a paid plan. Upgrade to charge for a cohort."
       below_enrolled:

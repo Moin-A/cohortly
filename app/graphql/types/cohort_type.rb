@@ -9,6 +9,8 @@ module Types
     field :description, String
     field :starts_at, GraphQL::Types::ISO8601DateTime
     field :ends_at, GraphQL::Types::ISO8601DateTime
+    field :status, String, null: false, description: "draft until its teacher submits it, then published."
+    field :join_url, String, description: "For its teacher: the link to share with students. Null until submitted, or when switched off."
     field :schedule_status, String, null: false, description: "upcoming, ongoing or past, from the dates."
     field :image_url, String, description: "Opens the cohort's image (redirects to storage); null without one."
     field :updated_at, GraphQL::Types::ISO8601DateTime, null: false
@@ -30,6 +32,11 @@ module Types
       return unless object.image.attached?
 
       Rails.application.routes.url_helpers.rails_blob_url(object.image, host: context[:base_url])
+    end
+
+    def join_url
+      link = object.join_link if object.taught_by?(current_user)
+      "#{Rails.configuration.x.public_url}/join/#{link.token}" if link&.active?
     end
 
     def chapters = dataload_association(:chapters)

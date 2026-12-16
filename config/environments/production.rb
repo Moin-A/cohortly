@@ -60,6 +60,10 @@ Rails.application.configure do
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "example.com" }
 
+  # Where students open join links (Cohort.joinUrl): Rails itself, not the React
+  # app, whatever address the request came through.
+  config.x.public_url = "https://www.cohortly.co.in"
+
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
   # config.action_mailer.smtp_settings = {
   #   user_name: Rails.application.credentials.dig(:smtp, :user_name),

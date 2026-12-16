@@ -36,6 +36,9 @@ module Globals
   COHORT_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
   COHORT_IMAGE_MAX_BYTES = 5.megabytes
 
+  # draft until the teacher submits it (Cohort#submit).
+  COHORT_STATUSES = %w[draft published].freeze
+
   # The most a cohort can cost a student: ₹10,00,000, in paise.
   COHORT_PRICE_MAX_PAISE = 10_00_000_00
 
