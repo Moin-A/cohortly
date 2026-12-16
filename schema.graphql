@@ -32,7 +32,7 @@ A cohort, with its chapters and their activities in order.
 """
 type Cohort {
   """
-  Whether you teach it, and so can change it.
+  Whether you can change it: you teach it, and your plan hasn't ended.
   """
   canEdit: Boolean!
   chapters: [Chapter!]!

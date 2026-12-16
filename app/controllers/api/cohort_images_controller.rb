@@ -29,17 +29,6 @@ module Api
 
     private
 
-    attr_accessor :cohort
-
-    # Only the cohort's teacher gets past this; anyone outside the cohort
-    # doesn't learn it exists.
-    def set_cohort
-      self.cohort = Cohort.find_by(id: params.expect(:cohort_id))
-      return render_error(:not_found, :not_found) unless cohort&.member?(current_user)
-
-      render_error(:teacher_only, :forbidden) unless cohort.taught_by?(current_user)
-    end
-
     def image = params[:image]
 
     # Judged by the file's bytes alone. Active Storage also trusts the name and

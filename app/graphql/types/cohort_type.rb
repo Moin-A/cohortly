@@ -13,7 +13,7 @@ module Types
     field :image_url, String, description: "Opens the cohort's image (redirects to storage); null without one."
     field :updated_at, GraphQL::Types::ISO8601DateTime, null: false
     field :student_count, Int, null: false, description: "Students actively enrolled."
-    field :can_edit, Boolean, null: false, description: "Whether you teach it, and so can change it."
+    field :can_edit, Boolean, null: false, description: "Whether you can change it: you teach it, and your plan hasn't ended."
     field :chapters, [ ChapterType ], null: false
 
     # Only its teacher and actively enrolled students can see a cohort.
@@ -31,6 +31,6 @@ module Types
 
     def student_count = object.enrollments.active.count
 
-    def can_edit = object.taught_by?(current_user)
+    def can_edit = object.taught_by?(current_user) && !object.teacher.plan_ended?
   end
 end

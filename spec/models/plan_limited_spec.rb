@@ -49,6 +49,6 @@ RSpec.describe PlanLimited, type: :model do
     teacher.subscription.update!(status: "expired")
     cohort = Cohort.create(teacher: teacher.reload, title: "Product Design")
 
-    expect(cohort.errors[:base]).to eq([ "Your account has no active plan" ])
+    expect(cohort.errors[:base]).to eq([ "Your plan has ended. Renew to continue." ])
   end
 end

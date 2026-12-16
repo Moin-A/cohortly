@@ -37,6 +37,20 @@ module Api
       render json: { error: t("api.errors.sign_in_first") }, status: :unauthorized unless current_user
     end
 
+    # For endpoints under /api/cohorts/:cohort_id that only the cohort's teacher
+    # may use; run it after authenticate_user!. The teacher needs a live plan
+    # (Teacher#plan_ended?); anyone outside the cohort doesn't learn it exists.
+    # GraphQL's version is Mutations::BaseMutation.teacher_of.
+    def set_cohort
+      @cohort = Cohort.find_by(id: params.expect(:cohort_id))
+      return render_error(:not_found, :not_found) unless cohort&.member?(current_user)
+      return render_error(:teacher_only, :forbidden) unless cohort.taught_by?(current_user)
+
+      render_error(:plan_ended, :forbidden) if cohort.teacher.plan_ended?
+    end
+
+    attr_reader :cohort
+
     # Signs the token's user in: a new access token in the body, and the
     # refresh token in the cookie.
     def render_tokens(refresh_token, status: :ok)

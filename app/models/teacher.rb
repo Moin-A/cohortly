@@ -6,4 +6,9 @@ class Teacher < User
 
   # Every teacher starts on Free.
   after_create { Plan.free.subscribe!(self) }
+
+  # Cancelled or expired, with nothing live since: their cohorts are locked.
+  # Students keep access, but the teacher can't change anything or start a
+  # class until they renew.
+  def plan_ended? = subscription.nil?
 end
