@@ -31,7 +31,7 @@ Accounts (`Student`) and memberships (`enrollments`) already exist. This design 
 - The teacher sets the cohort price freely; the plan only caps seats (see the subscription
   plans design).
 
-Out of scope for now: SMS and WhatsApp invites, teacher payouts (Razorpay Route), refunds
+Out of scope for now: posting directly to Facebook or Instagram for the teacher, SMS and WhatsApp invites, teacher payouts (Razorpay Route), refunds
 through the UI, coupons.
 
 ## Non-functional requirements
@@ -168,8 +168,24 @@ the GraphQL API.
 
 ### Campaign post
 
-The teacher gets the post text and image to copy, plus the link. The link previews well
-because of the Rails page above.
+The invite link is really a **cohort landing page**; email invites and campaigns are two ways
+of sending people to it. A campaign link carries only its tag (e.g. `facebook-dec`), not
+anything about who clicked: Facebook and other apps don't pass that on. Clicks and payments are
+counted per tag; who paid is known once they sign up.
+
+**Generated caption.** Cohortly drafts the post for the teacher from what it already knows:
+cohort title, teacher, what's included (chapters, lessons, live sessions), price, start date
+and seats left, with the tagged link at the end.
+
+- An AI step writes a few versions per channel and tone, e.g. short for WhatsApp, longer for
+  LinkedIn and Facebook, with hashtags for Instagram.
+- The teacher picks one, edits it, and copies it or shares it with one tap (the platform's own
+  share link, e.g. WhatsApp `wa.me/?text=`, or the phone's share sheet).
+- The cohort image goes with it; the link preview comes from the Rails page above.
+
+**Posting stays with the teacher.** Cohortly never asks for a teacher's Facebook (or any social)
+password. Posting directly on their behalf would need a "Connect Facebook" button using
+Facebook Login and Meta's app review, which is out of scope for now.
 
 ### Edge cases
 
@@ -183,7 +199,7 @@ because of the Rails page above.
 1. **Cohort price and capacity** columns, plus the seat check against the plan.
 2. **Payments:** Razorpay orders, checkout, webhook, enrollment on payment.
 3. **Email invites:** table, mailer, the Rails `/join/:token` page with Open Graph tags, status tracking.
-4. **Campaign links:** tags, click counts.
+4. **Campaign links:** tags, click counts, generated captions and one-tap sharing.
 
 ### Open questions
 
