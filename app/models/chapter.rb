@@ -4,6 +4,8 @@
 class Chapter < ApplicationRecord
   include Positioned
   positioned_within :cohort_id
+  include PlanLimited
+  limited_by :max_chapters_per_cohort, teacher: -> { cohort&.teacher }, count: -> { cohort.chapters }
 
   belongs_to :cohort
   has_many :activities, -> { order(:position) }, inverse_of: :chapter, dependent: :destroy

@@ -3,7 +3,7 @@
 ## Goal
 
 Teachers subscribe to one of three plans (Free, Monthly, Yearly). A plan sets limits, such as
-how many student seats, cohorts and activities per cohort a teacher may have. Built in small slices, each safe to ship
+how many student seats, cohorts, chapters per cohort and activities per chapter a teacher may have. Built in small slices, each safe to ship
 on its own.
 
 ## Functional requirements
@@ -14,7 +14,7 @@ on its own.
 - Monthly and Yearly renew automatically through Razorpay.
 - Changing a plan's limits never changes what existing subscribers already bought.
 - When a paid subscription ends, the teacher falls back to Free. No data is deleted.
-- Creating or publishing a cohort, or adding an activity to a cohort, is refused when it would
+- Creating or publishing a cohort, or adding a chapter or an activity, is refused when it would
   go over the teacher's limits.
 
 ## Non-functional requirements
@@ -37,7 +37,8 @@ on its own.
 | `price_paise`, `currency` | 0 for Free; currency defaults to `INR`. |
 | `seat_count` | Student seats the plan gives. |
 | `max_cohorts` | Published cohorts allowed at once; null means no limit. |
-| `max_activities_per_cohort` | Activities allowed in one cohort, across all its chapters; null means no limit. |
+| `max_activities_per_chapter` | Activities allowed in one chapter; null means no limit. |
+| `max_chapters_per_cohort` | Chapters allowed in one cohort; null means no limit. |
 | `razorpay_plan_id` | Empty for Free. |
 | `active` | Retires a plan without deleting it. |
 
@@ -47,7 +48,7 @@ on its own.
 |---|---|
 | `teacher_id`, `plan_id` | |
 | `status` | `active`, `past_due`, `cancelled`, `expired`. |
-| `seat_count`, `max_cohorts`, `max_activities_per_cohort`, `price_paise` | Copied from the plan at purchase. |
+| `seat_count`, `max_cohorts`, `max_activities_per_chapter`, `max_chapters_per_cohort`, `price_paise` | Copied from the plan at purchase. |
 | `current_period_start`, `current_period_end` | Empty for Free, which never expires. |
 | `cancel_at_period_end` | |
 | `razorpay_subscription_id` | Empty for Free. |
@@ -71,8 +72,8 @@ validation runs when a cohort is created or published:
 
 **Activities** are created through their own API, under a chapter, so the check hops activity →
 chapter → cohort → teacher → subscription. A validation on `Activity` creation counts the
-cohort's activities (`cohort.activities`, already a `has_many :through` the chapters) against
-`max_activities_per_cohort`. `Activity` already has `delegate :cohort, to: :chapter`, so the
+chapter's activities (`chapter.activities`) against
+`max_activities_per_chapter`. `Activity` already has `delegate :cohort, to: :chapter`, so the
 check reads `cohort.teacher.subscription` without new associations.
 
 **One shared concern for every limit.** The checks differ only in what they count and which
@@ -83,11 +84,15 @@ limits change for different reasons), included alongside it where needed:
 ```ruby
 # Activity
 include PlanLimited
-limited_by :max_activities_per_cohort, teacher: -> { chapter&.cohort&.teacher }, count: -> { cohort.activities }
+limited_by :max_activities_per_chapter, teacher: -> { chapter&.cohort&.teacher }, count: -> { chapter.activities }
 
 # Cohort
 include PlanLimited
 limited_by :max_cohorts, teacher: -> { teacher }, count: -> { teacher.cohorts }
+
+# Chapter
+include PlanLimited
+limited_by :max_chapters_per_cohort, teacher: -> { cohort&.teacher }, count: -> { cohort.chapters }
 ```
 
 Cohorts have no draft/published status yet, so slice 2 counts all of a teacher's cohorts; it
@@ -98,7 +103,7 @@ live subscription can't create either.
 The macro registers a validation on create that reads the limit from the teacher's live
 subscription, skips the check when the limit is null (no cap), and otherwise compares the count
 of the scope's real rows with it. The scope is an argument because what is counted differs:
-activities per cohort, cohorts and seats per teacher. Seats sum `capacity` rather than count
+activities per chapter, chapters per cohort, cohorts and seats per teacher. Seats sum `capacity` rather than count
 rows, so that check takes a sum instead of a count.
 
 **Indexes.** Limits are read from the one live subscription found by the `teacher_id` index, so
@@ -133,11 +138,11 @@ the end of the current period) is decided in slice 4.
 
 ### Plan limits
 
-| Plan | Seats | Max cohorts | Max activities per cohort | Price |
-|---|---|---|---|---|
-| Free | 20 | 1 | 3 | ₹0 |
-| Monthly | 40 | no cap | no cap | ₹2,000 a month |
-| Yearly | 50 | no cap | no cap | ₹22,000 a year (11 months of Monthly; one month free) |
+| Plan | Seats | Max cohorts | Max activities per chapter | Max chapters per cohort | Price |
+|---|---|---|---|---|---|
+| Free | 20 | 1 | 3 | 3 | ₹0 |
+| Monthly | 40 | no cap | no cap | no cap | ₹2,000 a month |
+| Yearly | 50 | no cap | no cap | no cap | ₹22,000 a year (11 months of Monthly; one month free) |
 
 "No cap" is stored as null.
 

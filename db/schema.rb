@@ -177,7 +177,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090100) do
     t.string "currency", default: "INR", null: false
     t.integer "seat_count"
     t.integer "max_cohorts"
-    t.integer "max_activities_per_cohort"
+    t.integer "max_activities_per_chapter"
+    t.integer "max_chapters_per_cohort"
     t.string "razorpay_plan_id"
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
@@ -209,7 +210,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090100) do
     t.string "status", default: "active", null: false
     t.integer "seat_count"
     t.integer "max_cohorts"
-    t.integer "max_activities_per_cohort"
+    t.integer "max_activities_per_chapter"
+    t.integer "max_chapters_per_cohort"
     t.integer "price_paise", default: 0, null: false
     t.string "currency", default: "INR", null: false
     t.datetime "current_period_start"

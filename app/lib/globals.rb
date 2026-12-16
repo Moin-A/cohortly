@@ -36,6 +36,21 @@ module Globals
   COHORT_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
   COHORT_IMAGE_MAX_BYTES = 5.megabytes
 
+  # Subscription plans (Plan). PLAN_DEFAULTS are the launch plans, the same rows
+  # the CreatePlans migration inserts; a nil limit means no cap. Changing them
+  # here doesn't change plans already in a database.
+  PLAN_INTERVALS = %w[none month year].freeze
+  # The limit columns, copied from the plan onto each new subscription.
+  PLAN_LIMITS = %i[seat_count max_cohorts max_activities_per_chapter max_chapters_per_cohort].freeze
+  PLAN_DEFAULTS = [
+    { key: "free", name: "Free", interval: "none", price_paise: 0,
+      seat_count: 20, max_cohorts: 1, max_activities_per_chapter: 3, max_chapters_per_cohort: 3 },
+    { key: "monthly", name: "Monthly", interval: "month", price_paise: 2_000_00,
+      seat_count: 40, max_cohorts: nil, max_activities_per_chapter: nil, max_chapters_per_cohort: nil },
+    { key: "yearly", name: "Yearly", interval: "year", price_paise: 22_000_00,
+      seat_count: 50, max_cohorts: nil, max_activities_per_chapter: nil, max_chapters_per_cohort: nil }
+  ].freeze
+
   # Action Cable (/cable). A browser can't send "Authorization" on a
   # WebSocket, but it can send subprotocols, so the React app offers
   # "Sec-WebSocket-Protocol: actioncable-v1-json, bearer, <access token>"

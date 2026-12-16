@@ -7,7 +7,7 @@ RSpec.describe Subscription, type: :model do
 
   it "puts every new teacher on Free" do
     expect(teacher.subscription).to have_attributes(plan: Plan.free, status: "active", seat_count: 20,
-                                                    max_cohorts: 1, max_activities_per_cohort: 3)
+                                                    max_cohorts: 1, max_activities_per_chapter: 3, max_chapters_per_cohort: 3)
   end
 
   it "doesn't give students a subscription" do

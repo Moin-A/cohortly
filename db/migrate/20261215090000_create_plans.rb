@@ -3,11 +3,11 @@ class CreatePlans < ActiveRecord::Migration[8.1]
   # databases built from schema.rb (tests, db:setup), which skips this data.
   PLANS = [
     { key: "free", name: "Free", interval: "none", price_paise: 0,
-      seat_count: 20, max_cohorts: 1, max_activities_per_cohort: 3 },
+      seat_count: 20, max_cohorts: 1, max_activities_per_chapter: 3, max_chapters_per_cohort: 3 },
     { key: "monthly", name: "Monthly", interval: "month", price_paise: 2_000_00,
-      seat_count: 40, max_cohorts: nil, max_activities_per_cohort: nil },
+      seat_count: 40, max_cohorts: nil, max_activities_per_chapter: nil, max_chapters_per_cohort: nil },
     { key: "yearly", name: "Yearly", interval: "year", price_paise: 22_000_00,
-      seat_count: 50, max_cohorts: nil, max_activities_per_cohort: nil }
+      seat_count: 50, max_cohorts: nil, max_activities_per_chapter: nil, max_chapters_per_cohort: nil }
   ].freeze
 
   def change
@@ -22,7 +22,8 @@ class CreatePlans < ActiveRecord::Migration[8.1]
       t.string :currency, null: false, default: "INR"
       t.integer :seat_count
       t.integer :max_cohorts
-      t.integer :max_activities_per_cohort
+      t.integer :max_activities_per_chapter
+      t.integer :max_chapters_per_cohort
       t.string :razorpay_plan_id
       t.boolean :active, null: false, default: true
       t.timestamps

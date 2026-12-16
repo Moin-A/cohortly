@@ -5,10 +5,6 @@ require "rails_helper"
 RSpec.describe PlanLimited, type: :model do
   let(:teacher) { Teacher.create!(email: "teacher@example.com", password: "password123") }
 
-  def add_activity(chapter, title)
-    chapter.activities.create(title:, activitable: Lesson.new)
-  end
-
   it "lets a Free teacher have only one cohort" do
     Cohort.create!(teacher:, title: "Product Design")
     second = Cohort.create(teacher:, title: "SaaS")
@@ -16,15 +12,23 @@ RSpec.describe PlanLimited, type: :model do
     expect(second.errors[:base]).to eq([ "Your plan allows 1 cohort. Upgrade to add more." ])
   end
 
-  it "lets a Free teacher have only three activities per cohort, across chapters" do
+  it "lets a Free teacher have only three activities per chapter" do
     cohort = Cohort.create!(teacher:, title: "Product Design")
     week1 = cohort.chapters.create!(title: "Week 1")
     week2 = cohort.chapters.create!(title: "Week 2")
-    2.times { |i| add_activity(week1, "Lesson #{i}").save! }
-    add_activity(week2, "Lesson 3").save!
+    3.times { |i| week1.activities.create!(title: "Quiz #{i}", activitable: Quiz.new) }
 
-    expect(add_activity(week2, "Lesson 4").errors[:base])
-      .to eq([ "Your plan allows 3 activities per cohort. Upgrade to add more." ])
+    expect(week1.activities.create(title: "Quiz 4", activitable: Quiz.new).errors[:base])
+      .to eq([ "Your plan allows 3 activities per chapter. Upgrade to add more." ])
+    expect(week2.activities.create(title: "Quiz", activitable: Quiz.new)).to be_persisted
+  end
+
+  it "lets a Free teacher have only three chapters per cohort" do
+    cohort = Cohort.create!(teacher:, title: "Product Design")
+    3.times { |i| cohort.chapters.create!(title: "Week #{i}") }
+
+    expect(cohort.chapters.create(title: "Week 4").errors[:base])
+      .to eq([ "Your plan allows 3 chapters per cohort. Upgrade to add more." ])
   end
 
   it "has no cap on Monthly" do

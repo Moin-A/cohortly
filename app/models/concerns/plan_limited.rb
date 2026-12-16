@@ -9,7 +9,7 @@ module PlanLimited
   extend ActiveSupport::Concern
 
   class_methods do
-    # limit:   the subscription column, e.g. :max_activities_per_cohort
+    # limit:   the subscription column, e.g. :max_activities_per_chapter
     # teacher: the teacher whose plan applies (nil skips the check; the
     #          model's own validations catch a missing parent)
     # count:   the rows already using the limit
