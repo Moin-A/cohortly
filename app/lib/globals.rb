@@ -37,7 +37,7 @@ module Globals
   COHORT_IMAGE_MAX_BYTES = 5.megabytes
 
   # Subscription plans (Plan). PLAN_DEFAULTS are the launch plans, the same rows
-  # the CreatePlans migration inserts; a nil limit means no cap. Changing them
+  # the migrations leave; a nil limit means no cap. Changing them
   # here doesn't change plans already in a database.
   PLAN_INTERVALS = %w[none month year].freeze
   # The limit columns, copied from the plan onto each new subscription.

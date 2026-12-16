@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_090100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -177,12 +177,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090100) do
     t.string "currency", default: "INR", null: false
     t.integer "seat_count"
     t.integer "max_cohorts"
-    t.integer "max_activities_per_chapter"
-    t.integer "max_chapters_per_cohort"
+    t.integer "max_activities_per_cohort"
     t.string "razorpay_plan_id"
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "max_activities_per_chapter"
+    t.integer "max_chapters_per_cohort"
     t.index ["key"], name: "index_plans_on_key", unique: true
   end
 
@@ -210,8 +211,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090100) do
     t.string "status", default: "active", null: false
     t.integer "seat_count"
     t.integer "max_cohorts"
-    t.integer "max_activities_per_chapter"
-    t.integer "max_chapters_per_cohort"
+    t.integer "max_activities_per_cohort"
     t.integer "price_paise", default: 0, null: false
     t.string "currency", default: "INR", null: false
     t.datetime "current_period_start"
@@ -220,6 +220,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090100) do
     t.string "razorpay_subscription_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "max_activities_per_chapter"
+    t.integer "max_chapters_per_cohort"
     t.index ["plan_id"], name: "index_subscriptions_on_plan_id"
     t.index ["razorpay_subscription_id"], name: "index_subscriptions_on_razorpay_subscription_id", unique: true
     t.index ["teacher_id"], name: "index_subscriptions_on_teacher_id"

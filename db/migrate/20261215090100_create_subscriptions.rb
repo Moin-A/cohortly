@@ -8,8 +8,7 @@ class CreateSubscriptions < ActiveRecord::Migration[8.1]
       t.string :status, null: false, default: "active"
       t.integer :seat_count
       t.integer :max_cohorts
-      t.integer :max_activities_per_chapter
-      t.integer :max_chapters_per_cohort
+      t.integer :max_activities_per_cohort
       t.integer :price_paise, null: false, default: 0
       t.string :currency, null: false, default: "INR"
       t.datetime :current_period_start
@@ -28,9 +27,9 @@ class CreateSubscriptions < ActiveRecord::Migration[8.1]
       direction.up do
         execute <<~SQL.squish
           INSERT INTO subscriptions (teacher_id, plan_id, status, seat_count, max_cohorts,
-                                     max_activities_per_chapter, max_chapters_per_cohort, price_paise, currency, created_at, updated_at)
+                                     max_activities_per_cohort, price_paise, currency, created_at, updated_at)
           SELECT users.id, plans.id, 'active', plans.seat_count, plans.max_cohorts,
-                 plans.max_activities_per_chapter, plans.max_chapters_per_cohort, plans.price_paise, plans.currency, NOW(), NOW()
+                 plans.max_activities_per_cohort, plans.price_paise, plans.currency, NOW(), NOW()
           FROM users CROSS JOIN plans
           WHERE users.type = 'Teacher' AND plans.key = 'free'
         SQL
