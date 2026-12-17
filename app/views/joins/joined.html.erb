@@ -1,0 +1,5 @@
+<%= turbo_frame_tag "join" do %>
+  <h2 class="join-subtitle">You're in!</h2>
+  <p class="join-description">You've joined <%= @cohort.title %>.</p>
+  <%= link_to "Go to my cohort", @welcome_url, class: "join-button", data: { turbo: false, turbo_frame: "_top" } %>
+<% end %>

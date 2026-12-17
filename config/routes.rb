@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   namespace :api, defaults: { format: :json } do
     resource :session, only: %i[create destroy] do
       post :refresh
+      post :exchange
     end
     resources :users, only: :create
 
@@ -17,6 +18,12 @@ Rails.application.routes.draw do
     resources :live_sessions, only: [] do
       resource :participant, only: :create, controller: "live_session_participants"
     end
+  end
+
+  # A cohort's landing page, from the link its teacher shares.
+  resource :join, path: "join/:token", only: %i[show create] do
+    post :account
+    post :verify
   end
 
   # GraphQL for app data (CohortlySchema); same access token as /api.

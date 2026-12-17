@@ -56,6 +56,32 @@ en:
         one: "Your plan allows 1 chapter per cohort. Upgrade to add more."
         other: "Your plan allows %{count} chapters per cohort. Upgrade to add more."
 
+  # A cohort's landing page (JoinsController).
+  joins:
+    free: "Free"
+    default_description: "Join this cohort on Cohortly."
+    any_code: "We don't email codes yet. Enter any %{count} digits to continue."
+    no_payment_yet: "No payment is needed to join right now."
+
+  activemodel:
+    errors:
+      models:
+        cohort_join:
+          attributes:
+            base:
+              not_open: "This cohort isn't taking new students."
+              finished: "This cohort has finished."
+              full: "This cohort is full."
+              expired: "That took too long. Enter your email again."
+              too_many_attempts: "Too many attempts. Wait a few minutes and try again."
+            name:
+              blank: "Enter your name."
+            email:
+              invalid: "Enter a valid email address."
+              not_a_student: "This email belongs to a teacher account. Use a different one to join."
+            otp:
+              invalid: "Enter the 6 digits."
+
   activerecord:
     attributes:
       cohort:

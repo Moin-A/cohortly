@@ -22,6 +22,16 @@ class RefreshToken < ApplicationRecord
 
   def self.issue!(user) = create!(user:)
 
+  # For a one-time sign-in code (User.generates_token_for :sign_in), or nil if
+  # it's wrong, expired or used. The user is locked before the code is checked,
+  # so only one of two requests can use it.
+  def self.exchange!(code)
+    transaction do
+      user = User.lock.find_by_token_for(:sign_in, code)
+      issue!(user) if user
+    end
+  end
+
   # The replacement token, or nil if this one is unknown, expired, or reused
   # after the grace period.
   def self.rotate!(raw)

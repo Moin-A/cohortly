@@ -1,0 +1,16 @@
+<%= turbo_frame_tag "join" do %>
+  <h2 class="join-subtitle">Enter your code</h2>
+  <p class="join-note">
+    <%= @join.email %> · <%= link_to "Change", join_path(params[:token]) %>
+  </p>
+  <%# Until codes are emailed: otherwise people would wait for one. %>
+  <p class="join-note"><%= t("joins.any_code", count: Globals::OTP_LENGTH) %></p>
+  <%= form_with model: @join, url: verify_join_path(params[:token]), method: :post, class: "join-form" do |form| %>
+    <%= form.hidden_field :email %>
+    <%= form.label :otp, "Code" %>
+    <%= form.text_field :otp, required: true, autofocus: true, autocomplete: "one-time-code", inputmode: "numeric",
+                              pattern: "[0-9]{#{Globals::OTP_LENGTH}}", maxlength: Globals::OTP_LENGTH, title: "#{Globals::OTP_LENGTH} digits" %>
+    <%= join_errors @join, :otp %>
+    <%= form.submit "Continue", class: "join-button" %>
+  <% end %>
+<% end %>

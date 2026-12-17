@@ -1,0 +1,17 @@
+<%= turbo_frame_tag "join" do %>
+  <h2 class="join-subtitle">Create your account</h2>
+  <p class="join-note"><%= @join.email %></p>
+  <%= form_with model: @join, url: join_path(params[:token]), method: :post, class: "join-form" do |form| %>
+    <%= form.hidden_field :proof %>
+    <%= form.label :name, "Full name" %>
+    <%= form.text_field :name, required: true, autofocus: true, autocomplete: "name", maxlength: Globals::USER_NAME_MAX_LENGTH %>
+    <%= join_errors @join, :name %>
+    <%= form.label :password, "Choose a password" %>
+    <%= form.password_field :password, required: true, minlength: Devise.password_length.min, autocomplete: "new-password" %>
+    <%= join_errors @join, :password %>
+    <%= form.label :password_confirmation, "Confirm password" %>
+    <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password" %>
+    <%= join_errors @join, :password_confirmation %>
+    <%= form.submit "Create account and join", class: "join-button" %>
+  <% end %>
+<% end %>

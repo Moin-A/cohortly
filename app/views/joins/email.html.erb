@@ -1,0 +1,11 @@
+<%= turbo_frame_tag "join" do %>
+  <h2 class="join-subtitle">Join <%= @cohort.title %></h2>
+  <%= join_errors @join, :base %>
+  <%= form_with model: @join, url: account_join_path(params[:token]), method: :post, class: "join-form" do |form| %>
+    <%= form.label :email %>
+    <%= form.email_field :email, required: true, autofocus: true, autocomplete: "email", placeholder: "you@example.com",
+                                 aria: { describedby: ("join-email-error" if @join.errors.include?(:email)) } %>
+    <%= join_errors @join, :email %>
+    <%= form.submit "Continue", class: "join-button" %>
+  <% end %>
+<% end %>

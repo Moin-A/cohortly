@@ -12,5 +12,11 @@ class User < ApplicationRecord
   has_many :live_session_participants, dependent: :destroy
   has_many :live_sessions, through: :live_session_participants
 
+  # Carries a sign-in from a Rails page to the React app, once: signing in adds
+  # a refresh token, and the code no longer matches.
+  generates_token_for :sign_in, expires_in: Globals::SIGN_IN_TOKEN_TTL do
+    refresh_tokens.maximum(:id)
+  end
+
   validates :name, length: { maximum: Globals::USER_NAME_MAX_LENGTH }
 end
