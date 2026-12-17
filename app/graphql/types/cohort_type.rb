@@ -21,6 +21,7 @@ module Types
     field :max_capacity, Int, description: "For its teacher: the most seats their plan leaves for it. Null means no cap."
     field :can_charge, Boolean, null: false, description: "Whether your plan lets you set a price on it."
     field :can_edit, Boolean, null: false, description: "Whether you can change it: you teach it, and your plan hasn't ended."
+    field :live_session, LiveSessionType, description: "The class that's on now. While it's still starting, only its teacher sees it."
     field :chapters, [ ChapterType ], null: false
 
     # Only its teacher and actively enrolled students can see a cohort.
@@ -37,6 +38,10 @@ module Types
     def join_url
       link = object.join_link if object.taught_by?(current_user)
       "#{Rails.configuration.x.public_url}/join/#{link.token}" if link&.active?
+    end
+
+    def live_session
+      object.current_live_session if object.current_live_session&.open_to?(current_user)
     end
 
     def chapters = dataload_association(:chapters)

@@ -18,5 +18,8 @@ class User < ApplicationRecord
     refresh_tokens.maximum(:id)
   end
 
+  # "teacher" or "student"; nil for an account that is neither.
+  def role = type&.underscore
+
   validates :name, length: { maximum: Globals::USER_NAME_MAX_LENGTH }
 end

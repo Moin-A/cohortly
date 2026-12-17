@@ -59,7 +59,7 @@ module Api
       render json: {
         access_token: AccessToken.encode(user),
         expires_in: Globals::ACCESS_TOKEN_TTL.to_i,
-        user: user.as_json(only: %i[id email name])
+        user: user.as_json(only: %i[id email name], methods: :role)
       }, status:
     end
 

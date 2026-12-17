@@ -24,7 +24,7 @@ RSpec.describe "API auth", type: :request do
       sign_in_as
 
       expect(response).to have_http_status(:ok)
-      expect(json["user"]).to eq("id" => user.id, "email" => user.email, "name" => nil)
+      expect(json["user"]).to eq("id" => user.id, "email" => user.email, "name" => nil, "role" => user.role)
       expect(json["access_token"]).to be_present
       expect(json["expires_in"]).to eq(Globals::ACCESS_TOKEN_TTL.to_i)
       expect(refresh_cookie_header).to include("httponly", "samesite=strict", "path=#{Globals::REFRESH_COOKIE_PATH}")
@@ -76,6 +76,7 @@ RSpec.describe "API auth", type: :request do
 
       expect(response).to have_http_status(:created)
       expect(json.dig("user", "email")).to eq("new@example.com")
+      expect(json.dig("user", "role")).to eq("student")
       expect(json["access_token"]).to be_present
       expect(cookies[Globals::REFRESH_COOKIE.to_s]).to be_present
     end
