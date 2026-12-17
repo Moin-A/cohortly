@@ -63,6 +63,8 @@ Rails.application.configure do
   # Where students open join links (Cohort.joinUrl): Rails itself, not the React
   # app, whatever address the request came through.
   config.x.public_url = "https://www.cohortly.co.in"
+  # The React app.
+  config.x.app_url = "https://app.cohortly.co.in"
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
   # config.action_mailer.smtp_settings = {

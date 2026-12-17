@@ -39,6 +39,18 @@ module Globals
   # draft until the teacher submits it (Cohort#submit).
   COHORT_STATUSES = %w[draft published].freeze
 
+  # Dates on a cohort's landing page are shown in this time zone.
+  COHORT_TIME_ZONE = "Asia/Kolkata"
+
+  # Joining a cohort (JoinsController): codes tried per email.
+  JOIN_ATTEMPTS = 10
+  JOIN_ATTEMPTS_WINDOW = 3.minutes
+  OTP_LENGTH = 6
+  # How long a new student has, after their code, to choose a password.
+  JOIN_PROOF_TTL = 30.minutes
+  # How long the code that signs a student in to the React app lasts.
+  SIGN_IN_TOKEN_TTL = 10.minutes
+
   # The most a cohort can cost a student: ₹10,00,000, in paise.
   COHORT_PRICE_MAX_PAISE = 10_00_000_00
 

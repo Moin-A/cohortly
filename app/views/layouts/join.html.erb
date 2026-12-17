@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "Cohortly" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%# The link is for the people it's shared with, not for search engines. %>
+    <meta name="robots" content="noindex">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag "join" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body class="join-page">
+    <header class="join-header">Cohortly</header>
+    <main class="join-main"><%= yield %></main>
+  </body>
+</html>

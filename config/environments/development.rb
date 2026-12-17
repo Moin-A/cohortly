@@ -42,6 +42,8 @@ Rails.application.configure do
 
   # Where join links open (Cohort.joinUrl).
   config.x.public_url = "http://localhost:3000"
+  # The React app.
+  config.x.app_url = "http://localhost:5173"
 
   # Preview mail in the browser at /letter_opener instead of actually sending it.
   config.action_mailer.delivery_method = :letter_opener

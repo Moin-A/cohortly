@@ -1,0 +1,51 @@
+<% content_for :title, @cohort.title %>
+<% content_for :head do %>
+  <%# What WhatsApp and others show when the link is shared. %>
+  <%= tag.meta property: "og:type", content: "website" %>
+  <%= tag.meta property: "og:title", content: @cohort.title %>
+  <%= tag.meta property: "og:description", content: truncate(@cohort.description.presence || t("joins.default_description"), length: 200, escape: false) %>
+  <%= tag.meta property: "og:url", content: "#{Rails.configuration.x.public_url}#{join_path(params[:token])}" %>
+  <% if @cohort.image.attached? %>
+    <%= tag.meta property: "og:image", content: rails_blob_url(@cohort.image, host: Rails.configuration.x.public_url) %>
+  <% end %>
+<% end %>
+
+<article class="join-card">
+  <% if @cohort.image.attached? %>
+    <%= image_tag rails_blob_path(@cohort.image), alt: "", class: "join-card__image" %>
+  <% end %>
+
+  <div class="join-card__body">
+    <h1 class="join-title"><%= @cohort.title %></h1>
+    <% if @cohort.teacher.name.present? %><p class="join-teacher">with <%= @cohort.teacher.name %></p><% end %>
+    <% if @cohort.description.present? %><p class="join-description"><%= @cohort.description %></p><% end %>
+
+    <dl class="join-facts">
+      <div><dt>Price</dt><dd><%= cohort_price(@cohort) %></dd></div>
+      <% if (dates = cohort_dates(@cohort)) %><div><dt>Dates</dt><dd><%= dates %></dd></div><% end %>
+      <div><dt>Seats left</dt><dd><%= @cohort.seats_left %> of <%= @cohort.capacity %></dd></div>
+    </dl>
+
+    <% if @cohort.chapters.any? %>
+      <h2 class="join-subtitle">What you'll learn</h2>
+      <ol class="join-chapters">
+        <% @cohort.chapters.each do |chapter| %><li><%= chapter.title %></li><% end %>
+      </ol>
+    <% end %>
+
+    <% if (reason = @cohort.closed_reason) %>
+      <p class="join-closed"><%= t("activemodel.errors.models.cohort_join.attributes.base.#{reason}") %></p>
+    <% else %>
+      <% if @cohort.price_paise.positive? %><p class="join-note"><%= t("joins.no_payment_yet") %></p><% end %>
+      <button type="button" class="join-button" popovertarget="join-dialog">Join</button>
+    <% end %>
+    <p class="join-note">Already joined? <%= link_to "Sign in", "#{Rails.configuration.x.app_url}/login" %></p>
+  </div>
+</article>
+
+<% unless reason %>
+  <div id="join-dialog" class="join-dialog" popover role="dialog" aria-label="Join <%= @cohort.title %>">
+    <button type="button" class="join-dialog__close" popovertarget="join-dialog" popovertargetaction="hide" aria-label="Close">&times;</button>
+    <%= render template: "joins/email" %>
+  </div>
+<% end %>

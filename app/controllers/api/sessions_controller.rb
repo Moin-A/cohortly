@@ -3,6 +3,7 @@
 module Api
   #   POST   /api/session          sign in       → access token + refresh cookie
   #   POST   /api/session/refresh  new tokens    (page load, or the access token expired)
+  #   POST   /api/session/exchange a one-time code from a Rails page (JoinsController)
   #   DELETE /api/session          sign out      revokes the refresh token
   class SessionsController < BaseController
     def create
@@ -24,6 +25,16 @@ module Api
         render_tokens(token)
       else
         clear_refresh_cookie
+        render json: { error: t("api.errors.session_expired") }, status: :unauthorized
+      end
+    end
+
+    def exchange
+      token = RefreshToken.exchange!(params[:token].to_s)
+
+      if token
+        render_tokens(token)
+      else
         render json: { error: t("api.errors.session_expired") }, status: :unauthorized
       end
     end

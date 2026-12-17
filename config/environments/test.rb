@@ -44,6 +44,8 @@ Rails.application.configure do
 
   # Where join links open (Cohort.joinUrl).
   config.x.public_url = "https://cohortly.test"
+  # The React app.
+  config.x.app_url = "https://app.cohortly.test"
 
   # Print deprecation notices to the stderr.
   config.active_support.deprecation = :stderr

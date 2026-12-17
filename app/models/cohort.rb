@@ -68,6 +68,31 @@ class Cohort < ApplicationRecord
     end
   end
 
+  # By its end date alone: a cohort may have one without a start date.
+  def finished? = ends_at.present? && ends_at.past?
+
+  # Why new students can't join, or nil if they can.
+  def closed_reason
+    if !published? || teacher.plan_ended? then :not_open
+    elsif finished? then :finished
+    elsif seats_left.zero? then :full
+    end
+  end
+
+  def seats_left = [ capacity.to_i - enrollments.active.count, 0 ].max
+
+  # Gives the student a seat; false if it's closed (closed_reason). One who left
+  # gets the same enrollment back. The lock makes two students after the last
+  # seat take turns.
+  def enroll(student)
+    with_lock do
+      next true if enrolled?(student)
+      next false if closed_reason
+
+      enrollments.find_or_initialize_by(student:).update!(status: "active", enrolled_at: Time.current, ended_at: nil)
+    end
+  end
+
   # The most seats this cohort can have: the plan's, less what the teacher's
   # other cohorts have taken. Finished cohorts give theirs back. nil means
   # no cap.
@@ -111,7 +136,7 @@ class Cohort < ApplicationRecord
   # other edits, so a teacher over their limit after changing plan can still
   # make them.
   def seats_within_plan
-    return if teacher.nil? || capacity.nil? || schedule_status == "past"
+    return if teacher.nil? || capacity.nil? || finished?
     return unless capacity > capacity_was.to_i || ends_at_was&.past?
 
     maximum = max_capacity
