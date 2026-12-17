@@ -40,7 +40,7 @@ RSpec.describe Video::ChunkCommand do
     expect(value_after(args, "-output_ts_offset")).to eq(start.to_s)
     expect(value_after(args, "-start_number")).to eq((start / Video::SEGMENT_SECONDS).to_s)
     expect(value_after(args, "-force_key_frames")).to eq("expr:gte(t,n_forced*#{Video::SEGMENT_SECONDS})")
-    expect(value_after(args, "-hls_time")).to eq(Video::SEGMENT_SECONDS.to_s)
+    expect(value_after(args, "-hls_time")).to eq(described_class::CUT_AFTER_SECONDS.to_s)
   end
 
   it "writes one video-only variant per rendition" do
@@ -68,5 +68,33 @@ RSpec.describe Video::ChunkCommand do
   it "passes -threads only when configured" do
     expect(value_after(build(threads: 8), "-threads")).to eq("8")
     expect(build).not_to include("-threads")
+  end
+
+  # These run ffmpeg. A real camera's frames are unevenly spaced, and Chrome's
+  # recordings then say each one lasts 1 ms.
+  describe "with a browser's recording" do
+    around { |example| Dir.mktmpdir { |dir| (@dir = dir) && example.run } }
+
+    def segment_durations(start:, duration:)
+      source = File.join(@dir, "camera.mkv")
+      Video::Runner.run!([ "ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=160x90:r=30",
+                           "-t", (start + duration + 1).to_s, "-vf", "settb=1/1000,setpts='N*33.3333+mod(N*7,5)'",
+                           "-fps_mode", "passthrough", "-enc_time_base", "1/1000", "-c:v", "libvpx",
+                           "-deadline", "realtime", "-bsf:v", "setts=duration=1", source ], timeout: 1.minute)
+      Video::Runner.run!(described_class.build(input: source, output_dir: @dir, start:, duration:, encoder: "libx264",
+                                               probe: probe(width: 160, height: 90)), timeout: 1.minute)
+      Video::Playlists.durations(File.read(File.join(@dir, "stream_90p", Video::Playlists::INDEX)))
+    end
+
+    it "gives every segment its real length, the last one too" do
+      expect(segment_durations(start: 0, duration: Video::SEGMENT_SECONDS * 2))
+        .to match([ be_within(0.1).of(Video::SEGMENT_SECONDS) ] * 2)
+    end
+
+    # Here the slice's first frame is a little late, so later cuts are due a
+    # few milliseconds "too early".
+    it "makes every cut in a slice from the middle" do
+      expect(segment_durations(start: 60, duration: 60)).to match([ be_within(0.1).of(Video::SEGMENT_SECONDS) ] * 10)
+    end
   end
 end
