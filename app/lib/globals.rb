@@ -86,6 +86,8 @@ module Globals
   CLOUDFLARE_REALTIME_BASE_URL = "https://rtc.live.cloudflare.com/v1/apps/"
   CLOUDFLARE_REALTIME_OPEN_TIMEOUT = 5
   CLOUDFLARE_REALTIME_READ_TIMEOUT = 15
+  # What a teacher's browser may publish in a live class.
+  LIVE_TRACK_NAMES = %w[audio video].freeze
 
   freeze
 end

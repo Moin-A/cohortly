@@ -143,4 +143,170 @@ RSpec.describe "API live sessions", :cloudflare_realtime, type: :request do
       expect(live_session.participants).to be_empty
     end
   end
+
+  describe "running the class" do
+    let(:live_session) { cohort.live_sessions.create! }
+    let(:session_id) { session_id_in("publisher_tracks_new_local") }
+    let(:offer) { recording("publisher_tracks_new_local").dig("request", "body") }
+    let(:tracks) { offer["tracks"].map { |t| { mid: t["mid"], track_name: t["trackName"] } } }
+
+    # Plays back several recordings, whichever is asked for.
+    def cloudflare_plays(*names)
+      client = lambda do |method, path, body|
+        name = names.find { |n| recording(n)["request"].values_at("method", "path") == [ method.to_s.upcase, path ] }
+        raise "unexpected call to Cloudflare: #{method} #{path}" unless name
+
+        replaying(name).call(method, path, body)
+      end
+      api = Cloudflare::Realtime::Api::Session.new(configuration: realtime_configuration, client:)
+      allow(Cloudflare::Realtime::Api::Session).to receive(:new).and_return(api)
+    end
+
+    def connected(user: teacher)
+      LiveSessionParticipant::Teacher.create!(live_session:, user:, cloudflare_session_id: session_id)
+    end
+
+    def publish(user = teacher, **body)
+      post "/api/live_sessions/#{live_session.id}/publish", headers: as(user), as: :json,
+                                                          params: { sdp: offer.dig("sessionDescription", "sdp"), tracks:, **body }
+    end
+
+    def finish(user = teacher) = post("/api/live_sessions/#{live_session.id}/end", headers: as(user), as: :json)
+
+    describe "POST /api/live_sessions/:id/publish" do
+      before { cloudflare_plays("publisher_tracks_new_local") }
+
+      it "puts the class live, tells the cohort, and answers with Cloudflare's SDP" do
+        connected
+
+        expect { publish }.to have_broadcasted_to(cohort).from_channel(CohortChannel)
+          .with(type: "stream_started", live_session_id: live_session.id)
+
+        expect(response).to have_http_status(:ok)
+        expect(json).to include("status" => "live",
+                                "sdp" => recording("publisher_tracks_new_local").dig("response", "body", "sessionDescription", "sdp"))
+        expect(live_session.reload).to have_attributes(status: "live", started_at: be_present)
+        expect(live_session.teacher).to have_attributes(status: "connected", joined_at: be_present, track_names: tracks.pluck(:track_name))
+      end
+
+      it "keeps the start time and announces new tracks when the teacher reconnects" do
+        connected
+        live_session.update!(status: "live", started_at: 10.minutes.ago)
+
+        expect { publish }.to have_broadcasted_to(cohort).from_channel(CohortChannel)
+          .with(type: "tracks_changed", live_session_id: live_session.id)
+        expect(live_session.reload.started_at).to be_within(1.second).of(10.minutes.ago)
+      end
+
+      it "needs the teacher to have connected, and the class not to have ended" do
+        publish
+        expect(response).to have_http_status(:conflict)
+
+        connected
+        live_session.update!(status: "ended")
+        publish
+        expect(response).to have_http_status(:conflict)
+        expect(live_session.reload).to be_ended
+      end
+
+      it "refuses tracks it doesn't know, twice the same, or none" do
+        connected
+
+        [ [], [ { mid: "0", track_name: "screen" } ], [ { mid: "0", track_name: "audio" }, { mid: "1", track_name: "audio" } ] ].each do |bad|
+          publish(tracks: bad)
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+        expect(live_session.reload).to be_starting
+      end
+
+      it "stays off air when Cloudflare fails" do
+        connected
+        allow(Cloudflare::Realtime::Api::Session).to receive(:new).and_wrap_original do |original|
+          original.call(configuration: realtime_configuration, client: ->(*) { [ 500, { "errorDescription" => "boom" } ] })
+        end
+
+        expect { publish }.not_to have_broadcasted_to(cohort).from_channel(CohortChannel)
+        expect(response).to have_http_status(:bad_gateway)
+        expect(live_session.reload).to be_starting
+      end
+
+      it "is for the cohort's teacher only" do
+        publish(student)
+        expect(response).to have_http_status(:forbidden)
+
+        publish(stranger)
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+
+    describe "POST /api/live_sessions/:id/end" do
+      before { live_session.update!(status: "live", started_at: 1.hour.ago) }
+
+      it "ends it for everyone, closes the video and tells the cohort" do
+        cloudflare_plays("publisher_session_get", "publisher_tracks_close")
+        connected
+        watching = LiveSessionParticipant::Student.create!(live_session:, user: student, status: "connected")
+
+        expect { finish }.to have_broadcasted_to(cohort).from_channel(CohortChannel)
+          .with(type: "stream_ended", live_session_id: live_session.id)
+
+        expect(json).to include("status" => "ended")
+        expect(live_session.reload).to have_attributes(status: "ended", ended_at: be_present)
+        expect(watching.reload).to have_attributes(status: "left", left_at: be_present)
+      end
+
+      it "still ends when Cloudflare doesn't answer" do
+        connected
+        api = Cloudflare::Realtime::Api::Session.new(configuration: realtime_configuration, client: ->(*) { [ 0, nil ] })
+        allow(Cloudflare::Realtime::Api::Session).to receive(:new).and_return(api)
+
+        finish
+
+        expect(response).to have_http_status(:ok)
+        expect(live_session.reload).to be_ended
+      end
+
+      it "changes nothing the second time, and frees the cohort for a new class" do
+        finish
+        ended_at = live_session.reload.ended_at
+
+        expect { finish }.not_to have_broadcasted_to(cohort).from_channel(CohortChannel)
+        expect(response).to have_http_status(:ok)
+        expect(live_session.reload.ended_at).to eq(ended_at)
+        expect { cohort.live_sessions.create! }.not_to raise_error
+      end
+
+      it "works after the teacher's plan has ended, but never for a student" do
+        finish(student)
+        expect(response).to have_http_status(:forbidden)
+
+        teacher.subscriptions.live.each(&:cancel!)
+        finish
+        expect(live_session.reload).to be_ended
+      end
+    end
+  end
+
+  describe "Cohort.liveSession in GraphQL" do
+    def seen_by(user)
+      post "/graphql", headers: as(user), as: :json, params: {
+        query: "query($id: ID!) { cohort(id: $id) { liveSession { status } } }", variables: { id: cohort.id }
+      }
+      response.parsed_body.dig("data", "cohort", "liveSession")
+    end
+
+    it "is the class that's on: for students once it's live, for the teacher while starting too" do
+      expect(seen_by(teacher)).to be_nil
+
+      live_session = cohort.live_sessions.create!
+      expect(seen_by(teacher)).to eq("status" => "starting")
+      expect(seen_by(student)).to be_nil
+
+      live_session.update!(status: "live")
+      expect(seen_by(student)).to eq("status" => "live")
+
+      live_session.update!(status: "ended")
+      expect(seen_by(teacher)).to be_nil
+    end
+  end
 end

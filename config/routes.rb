@@ -16,6 +16,10 @@ Rails.application.routes.draw do
       resource :image, only: %i[update destroy], controller: "cohort_images"
     end
     resources :live_sessions, only: [] do
+      member do
+        post :publish
+        post :end, action: :finish
+      end
       resource :participant, only: :create, controller: "live_session_participants"
     end
   end

@@ -14,6 +14,8 @@ class Cohort < ApplicationRecord
   has_many :enrollments, dependent: :restrict_with_error
   has_many :students, through: :enrollments
   has_many :live_sessions, dependent: :destroy
+  # The class that's on, if any: an index allows one at a time.
+  has_one :current_live_session, -> { active }, class_name: "LiveSession", inverse_of: :cohort
   has_many :chapters, -> { order(:position) }, inverse_of: :cohort, dependent: :destroy
   has_many :activities, through: :chapters
   has_one :join_link, dependent: :destroy

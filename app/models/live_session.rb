@@ -28,7 +28,10 @@ class LiveSession < ApplicationRecord
   # Whether a member may connect now: the teacher once it's starting and
   # until it ends, students only while it's live. A scheduled class is
   # closed until it's started.
-  def open_to?(user) = taught_by?(user) ? status.in?(ACTIVE) : live?
+  def open_to?(user) = taught_by?(user) ? on? : live?
+
+  # Started and not ended yet.
+  def on? = status.in?(ACTIVE)
 
   # The kind of participant row this user gets: the cohort's teacher
   # publishes, everyone else watches.
