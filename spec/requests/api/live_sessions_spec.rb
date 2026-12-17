@@ -287,6 +287,102 @@ RSpec.describe "API live sessions", :cloudflare_realtime, type: :request do
     end
   end
 
+  describe "watching the class" do
+    let(:live_session) { cohort.live_sessions.create!(status: "live", started_at: 5.minutes.ago) }
+    let(:calls) { [] }
+    let(:answer) { recording("viewer_renegotiate").dig("request", "body", "sessionDescription", "sdp") }
+
+    # Plays back a student's whole connection, in whatever order it's asked for.
+    before do
+      names = %w[viewer_session_new viewer_tracks_new_remote viewer_renegotiate]
+      client = lambda do |method, path, body|
+        name = names.find { |n| recording(n)["request"].values_at("method", "path") == [ method.to_s.upcase, path ] }
+        raise "unexpected call to Cloudflare: #{method} #{path}" unless name
+
+        calls << name
+        replaying(name).call(method, path, body)
+      end
+      api = Cloudflare::Realtime::Api::Session.new(configuration: realtime_configuration, client:)
+      allow(Cloudflare::Realtime::Api::Session).to receive(:new).and_return(api)
+    end
+
+    def teacher_on_air(**attributes)
+      pulled = recording("viewer_tracks_new_remote").dig("request", "body", "tracks")
+      LiveSessionParticipant::Teacher.create!(live_session:, user: teacher, status: "connected",
+                                              cloudflare_session_id: pulled.first["sessionId"],
+                                              track_names: pulled.pluck("trackName"), **attributes)
+    end
+
+    def watch(user = student) = post("/api/live_sessions/#{live_session.id}/watch", headers: as(user), as: :json)
+
+    def accept(user = student, sdp: answer)
+      put "/api/live_sessions/#{live_session.id}/watch", headers: as(user), params: { sdp: }, as: :json
+    end
+
+    it "offers an enrolled student the teacher's video, and connects them with their answer" do
+      teacher_on_air
+
+      watch
+      expect(response).to have_http_status(:created)
+      expect(response.parsed_body).to eq("sdp" => recording("viewer_tracks_new_remote").dig("response", "body", "sessionDescription", "sdp"))
+      expect(live_session.students.sole).to have_attributes(user: student, status: "connecting")
+
+      accept
+      expect(response).to have_http_status(:no_content)
+      expect(live_session.students.sole).to have_attributes(status: "connected", joined_at: be_present)
+      expect(calls).to eq(%w[viewer_session_new viewer_tracks_new_remote viewer_renegotiate])
+    end
+
+    it "keeps the time they first joined when they connect again" do
+      teacher_on_air
+      joined_at = 3.minutes.ago.round
+      LiveSessionParticipant::Student.create!(live_session:, user: student, status: "connected", joined_at:)
+
+      watch
+      accept
+
+      expect(live_session.students.sole.joined_at).to eq(joined_at)
+    end
+
+    it "has nothing to watch before it's live, after it ends, or while the teacher reconnects" do
+      teacher_on_air(status: "connecting")
+      watch
+      expect(response).to have_http_status(:conflict)
+
+      live_session.teacher.update!(status: "connected")
+      %w[starting ended].each do |status|
+        live_session.update!(status:)
+        watch
+        expect(response).to have_http_status(:conflict)
+      end
+      expect(calls).to be_empty
+    end
+
+    it "takes no answer from someone who wasn't made an offer" do
+      teacher_on_air
+
+      accept
+
+      expect(response).to have_http_status(:conflict)
+      expect(calls).to be_empty
+    end
+
+    it "is for enrolled students only, and never the teacher" do
+      teacher_on_air
+
+      watch(stranger)
+      expect(response).to have_http_status(:not_found)
+
+      watch(teacher)
+      expect(response).to have_http_status(:forbidden)
+
+      cohort.enrollments.find_by!(student:).update!(status: "cancelled")
+      watch
+      expect(response).to have_http_status(:not_found)
+      expect(calls).to be_empty
+    end
+  end
+
   describe "Cohort.liveSession in GraphQL" do
     def seen_by(user)
       post "/graphql", headers: as(user), as: :json, params: {
