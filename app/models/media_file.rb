@@ -1,4 +1,6 @@
 class MediaFile < ApplicationRecord
+  include BrowserRecording
+
   # Mastodon's media allow-lists, ported to Active Storage.
   IMAGE_MIME_TYPES = %w[image/jpeg image/png image/gif image/webp image/heic image/heif image/avif].freeze
   VIDEO_MIME_TYPES = %w[video/webm video/mp4 video/quicktime video/x-m4v].freeze
@@ -14,6 +16,8 @@ class MediaFile < ApplicationRecord
   # optional: true matches the nullable user_id column, so records without a
   # user (e.g. existing rows and specs) stay valid.
   belongs_to :user, optional: true
+  # The class it's a recording of.
+  belongs_to :live_session, optional: true
 
   # Active Storage attachment for the form's `file_field :file`. Stored in the
   # active_storage_* tables, so no column on media_files is needed.
@@ -26,8 +30,8 @@ class MediaFile < ApplicationRecord
   has_one_attached :poster
 
   # Videos move processing → ready (or failed) as their transcode runs.
-  # Images and audio are always ready.
-  enum :status, { processing: "processing", ready: "ready", failed: "failed" }, default: "ready"
+  # Images and audio are always ready. BrowserRecording has two states before them.
+  enum :status, %w[recording uploading processing ready failed].index_by(&:itself), default: "ready"
 
   has_many :transcodes, dependent: :destroy
   belongs_to :current_transcode, class_name: "Transcode", optional: true

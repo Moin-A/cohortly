@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -178,7 +178,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
     t.text "failure_reason"
     t.string "upload_id"
     t.string "content_type"
+    t.bigint "live_session_id"
     t.index ["current_transcode_id"], name: "index_media_files_on_current_transcode_id"
+    t.index ["live_session_id"], name: "index_media_files_on_live_session_id"
     t.index ["status"], name: "index_media_files_on_status"
     t.index ["user_id"], name: "index_media_files_on_user_id"
   end
@@ -317,6 +319,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_180000) do
   add_foreign_key "live_session_participants", "users"
   add_foreign_key "live_sessions", "cohorts"
   add_foreign_key "media", "accounts"
+  add_foreign_key "media_files", "live_sessions", on_delete: :nullify
   add_foreign_key "media_files", "transcodes", column: "current_transcode_id", on_delete: :nullify
   add_foreign_key "media_files", "users"
   add_foreign_key "refresh_tokens", "users"

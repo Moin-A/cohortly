@@ -20,6 +20,17 @@ module Api
       render_error("live_session.video_not_configured", :service_unavailable)
     end
 
+    # Recording a class (BrowserRecording) and its storage.
+    rescue_from Video::StorageUnavailable do
+      render_error("recording.storage_unavailable", :service_unavailable)
+    end
+    rescue_from BrowserRecording::Closed do
+      render_error("recording.closed", :conflict)
+    end
+    rescue_from BrowserRecording::UnsupportedType do
+      render_error("recording.unsupported_type", :unprocessable_content)
+    end
+
     private
 
     def current_user

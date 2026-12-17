@@ -118,7 +118,8 @@ unset APP_TOKEN
 ```
 
 Rails and Sidekiq don't start until `s3-secrets` exists. After the first
-deploy, create the bucket once:
+deploy, create the bucket and let the React app upload class recordings to it.
+It's safe to run again, and needed if the app's address changes:
 
 ```
 kubectl -n cohortly exec deploy/rails-web -- ./bin/rails video_storage:setup

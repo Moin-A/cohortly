@@ -17,6 +17,9 @@ module Video
     TRANSCODED_TAG = { "transcoded" => "true" }.freeze
     DELETE_BATCH = 1000
 
+    # A multipart upload that never received a part.
+    class NoParts < StandardError; end
+
     def self.default
       @default ||= begin
         settings = Rails.configuration.x.video_storage
@@ -103,6 +106,49 @@ module Video
 
     def tags(key)
       guard { @client.get_object_tagging(bucket:, key:).tag_set.to_h { |t| [ t.key, t.value ] } }
+    end
+
+    # Multipart uploads straight from the browser (BrowserRecording): Rails
+    # opens the upload and signs a URL per part; the browser PUTs the parts.
+    # Every part but the last must be at least 5 MB.
+    def start_multipart_upload(key, content_type:)
+      guard { @client.create_multipart_upload(bucket:, key:, content_type:).upload_id }
+    end
+
+    def part_upload_url(key, upload_id:, part_number:)
+      Aws::S3::Presigner.new(client: @client)
+                        .presigned_url(:upload_part, bucket:, key:, upload_id:, part_number:,
+                                       expires_in: Globals::RECORDING_PART_URL_TTL.to_i)
+    end
+
+    # The list of parts comes from storage, not from the browser. Fine to
+    # repeat if an earlier call joined them but we never heard back.
+    def complete_multipart_upload(key, upload_id:)
+      guard do
+        parts = @client.list_parts(bucket:, key:, upload_id:).each_page.flat_map(&:parts).sort_by(&:part_number)
+        raise NoParts, "no parts were uploaded to #{key}" if parts.empty?
+
+        @client.complete_multipart_upload(
+          bucket:, key:, upload_id:,
+          multipart_upload: { parts: parts.map { |part| { part_number: part.part_number, etag: part.etag } } }
+        )
+      rescue Aws::S3::Errors::NoSuchUpload
+        raise unless exist?(key)
+      end
+    end
+
+    def abort_multipart_upload(key, upload_id:)
+      guard do
+        @client.abort_multipart_upload(bucket:, key:, upload_id:)
+      rescue Aws::S3::Errors::NoSuchUpload
+        nil # already joined or aborted
+      end
+    end
+
+    # Lets pages on this origin PUT parts (the browser checks first: CORS).
+    def allow_browser_uploads!(origin)
+      rule = { allowed_origins: [ origin ], allowed_methods: %w[PUT], allowed_headers: %w[*], max_age_seconds: 1.hour.to_i }
+      guard { @client.put_bucket_cors(bucket:, cors_configuration: { cors_rules: [ rule ] }) }
     end
 
     def url_for(key, expires_in: Rails.configuration.x.video_storage.url_expiry)
