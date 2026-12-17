@@ -21,6 +21,7 @@ Rails.application.routes.draw do
         post :end, action: :finish
       end
       resource :participant, only: :create, controller: "live_session_participants"
+      resource :watch, only: %i[create update], controller: "live_session_watches"
     end
   end
 

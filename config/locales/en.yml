@@ -105,5 +105,6 @@ en:
         already_live: "This cohort already has a live class."
         not_open: "This class isn't open to join right now."
         invalid_tracks: "Send a camera or microphone to go live."
+        students_only: "You teach this class. Open Go live to run it."
         video_unavailable: "Live video is unavailable right now. Try again."
         video_not_configured: "Live video isn't set up yet."
