@@ -29,6 +29,8 @@ RSpec.describe Video::ChunkCommand do
 
     expect(value_after(args, "-filter_complex")).to start_with("[0:v]trim=end=#{length},")
     expect(value_after(args, "-fps_mode")).to eq("passthrough")
+    # A browser timestamp like 59.999 must not round up into the next slice.
+    expect(value_after(args, "-enc_time_base:v")).to eq("demux")
     expect(value_after(args, "-t").to_f).to be > length
   end
 

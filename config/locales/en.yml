@@ -106,5 +106,10 @@ en:
         not_open: "This class isn't open to join right now."
         invalid_tracks: "Send a camera or microphone to go live."
         students_only: "You teach this class. Open Go live to run it."
+      recording:
+        unsupported_type: "We can't save this kind of recording."
+        invalid_part: "That part of the recording isn't valid."
+        closed: "This recording is already finished."
+        storage_unavailable: "We can't reach the video storage right now. Try again in a moment."
         video_unavailable: "Live video is unavailable right now. Try again."
         video_not_configured: "Live video isn't set up yet."

@@ -4,3 +4,9 @@ sweep_stuck_transcodes:
   class: "SweepStuckTranscodesJob"
   queue: maintenance
   active_job: true
+
+sweep_abandoned_recordings:
+  cron: "*/15 * * * *"
+  class: "SweepAbandonedRecordingsJob"
+  queue: maintenance
+  active_job: true

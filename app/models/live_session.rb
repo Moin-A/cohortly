@@ -14,6 +14,8 @@ class LiveSession < ApplicationRecord
   has_many :participants, class_name: "LiveSessionParticipant", inverse_of: :live_session, dependent: :delete_all
   has_one :teacher, class_name: "LiveSessionParticipant::Teacher", inverse_of: :live_session
   has_many :students, class_name: "LiveSessionParticipant::Student", inverse_of: :live_session
+  # In order. Usually one; more if the teacher's page was reloaded.
+  has_many :recordings, -> { order(:id) }, class_name: "MediaFile", inverse_of: :live_session, dependent: :nullify
 
   enum :status, STATUSES.index_by(&:itself), default: "starting"
 

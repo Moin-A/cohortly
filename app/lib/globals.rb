@@ -89,5 +89,13 @@ module Globals
   # What a teacher's browser may publish in a live class.
   LIVE_TRACK_NAMES = %w[audio video].freeze
 
+  # Recording a class (BrowserRecording). S3 numbers parts 1..10,000.
+  RECORDING_MAX_PARTS = 10_000
+  RECORDING_PART_URL_TTL = 15.minutes
+  # How long after its last part a recording counts as abandoned.
+  RECORDING_ABANDONED_AFTER = 1.hour
+  # After a reload, time for the old page's last part to arrive.
+  RECORDING_LAST_PART_GRACE = 1.minute
+
   freeze
 end
