@@ -36,18 +36,7 @@ spec:
             # the container runs as an ordinary user.
             - name: HTTP_PORT
               value: "8080"
-            # Both Secrets are created by hand (see k8s/README.md).
-            - name: RAILS_MASTER_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: rails-secrets
-                  key: RAILS_MASTER_KEY
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: postgres-secrets
-                  key: POSTGRES_PASSWORD
-            # $(POSTGRES_PASSWORD) is filled in by Kubernetes from the line above.
+            # $(POSTGRES_PASSWORD) comes from postgres-secrets (envFrom below).
             - name: DATABASE_URL
               value: postgres://cohortly:$(POSTGRES_PASSWORD)@postgres:5432
             - name: REDIS_URL
@@ -58,6 +47,10 @@ spec:
           # and its keys come from a Secret made by hand: S3_ENDPOINT,
           # S3_ACCESS_KEY, S3_SECRET_KEY (see k8s/README.md).
           envFrom:
+            # RAILS_MASTER_KEY and POSTGRES_PASSWORD, from Secrets created by
+            # hand (see k8s/README.md).
+            - secretRef: { name: rails-secrets }
+            - secretRef: { name: postgres-secrets }
             - secretRef: { name: s3-secrets }
             # Login for /sidekiq: SIDEKIQ_WEB_USER and SIDEKIQ_WEB_PASSWORD.
             # Optional: without it the pod still starts and /sidekiq lets nobody in.
@@ -111,16 +104,7 @@ spec:
           image: ghcr.io/moin-a/cohortly # tag comes from kustomization.yaml
           command: [ "bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml" ]
           env:
-            - name: RAILS_MASTER_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: rails-secrets
-                  key: RAILS_MASTER_KEY
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: postgres-secrets
-                  key: POSTGRES_PASSWORD
+            # $(POSTGRES_PASSWORD) comes from postgres-secrets (envFrom below).
             - name: DATABASE_URL
               value: postgres://cohortly:$(POSTGRES_PASSWORD)@postgres:5432
             - name: REDIS_URL
@@ -131,6 +115,8 @@ spec:
           # and its keys come from a Secret made by hand: S3_ENDPOINT,
           # S3_ACCESS_KEY, S3_SECRET_KEY (see k8s/README.md).
           envFrom:
+            - secretRef: { name: rails-secrets }
+            - secretRef: { name: postgres-secrets }
             - secretRef: { name: s3-secrets }
             # Cloudflare Realtime (live streaming SFU): CLOUDFLARE_REALTIME_APP_ID
             # and CLOUDFLARE_REALTIME_APP_TOKEN, from a Secret made by hand.
