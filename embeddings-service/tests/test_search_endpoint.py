@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from app import main
+from app.auth import current_user_id
 from app.main import app, get_embedder, get_store
 from app.qdrant_store import CueStore
 from app.vtt import Cue
@@ -32,6 +33,7 @@ async def client(store: CueStore, embedder: FakeEmbedder):
     # in-memory store and the fake embedder instead of the real ones.
     app.dependency_overrides[get_store] = lambda: store
     app.dependency_overrides[get_embedder] = lambda: embedder
+    app.dependency_overrides[current_user_id] = lambda: 1  # signed in; see test_auth.py
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         yield client
     app.dependency_overrides.clear()

@@ -117,6 +117,17 @@ kubectl -n cohortly create secret generic cloudflare-realtime-secrets \
 unset APP_TOKEN
 ```
 
+So that the embeddings service can check who is signed in, it and Rails share
+the key that signs access tokens. Without this Secret, search refuses everyone:
+
+```
+kubectl -n cohortly create secret generic jwt-secrets \
+  --from-literal=JWT_SECRET="$(openssl rand -hex 32)"
+kubectl -n cohortly rollout restart deploy/rails-web deploy/embeddings
+```
+
+Changing it later is safe: the app renews everyone's token by itself.
+
 Rails and Sidekiq don't start until `s3-secrets` exists. After the first
 deploy, create the bucket and let the React app upload class recordings to it.
 It's safe to run again, and needed if the app's address changes:

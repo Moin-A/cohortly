@@ -66,6 +66,9 @@ spec:
             # and CLOUDFLARE_REALTIME_APP_TOKEN, from a Secret made by hand.
             # Optional: the pod starts without it; live streaming won't work.
             - secretRef: { name: cloudflare-realtime-secrets, optional: true }
+            # JWT_SECRET signs access tokens; the embeddings service checks them
+            # with the same one. Optional: without it Rails uses a key of its own.
+            - secretRef: { name: jwt-secrets, optional: true }
           # db:prepare runs before the server starts, so give it a few minutes
           # on a Pi before Kubernetes gives up and restarts the pod.
           startupProbe:

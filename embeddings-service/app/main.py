@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel
 
 from app import config
+from app.auth import current_user_id
 from app.embeddings import Embedder
 from app.messaging.consumers import start_consumers
 from app.messaging.events import declare_topology
@@ -67,7 +68,9 @@ def get_embedder(request: Request) -> Embedder:
     return request.app.state.embedder
 
 
-@app.post("/media_files/{media_file_id}/search")
+# TODO: current_user_id says who is asking, not whether they may see this
+# recording. Only Rails knows who is in the cohort.
+@app.post("/media_files/{media_file_id}/search", dependencies=[Depends(current_user_id)])
 async def search(
     media_file_id: int,
     body: SearchRequest,

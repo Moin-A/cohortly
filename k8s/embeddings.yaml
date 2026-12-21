@@ -28,6 +28,14 @@ spec:
                 secretKeyRef:
                   name: embeddings-secrets
                   key: GEMINI_API_KEY
+            # Checks the access tokens Rails signs. Optional so that ingesting
+            # transcripts works without it; search then refuses everyone.
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jwt-secrets
+                  key: JWT_SECRET
+                  optional: true
           # Not sent traffic until /health answers. If RabbitMQ isn't up yet the
           # app exits at startup and Kubernetes simply restarts it.
           readinessProbe:
