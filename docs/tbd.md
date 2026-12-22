@@ -71,6 +71,8 @@ while recordings are being indexed.
 **Problem.** Only class transcripts are indexed for search. Written lessons
 (`lessons.body`) aren't, so a question can't be answered from them.
 
+**When.** Next, together with letting teachers write a lesson's text.
+
 **Plan.** Index lessons through their own pipeline, next to the transcript one
 (`embeddings-service/app/ingest.py`), because the two need cutting differently:
 
@@ -88,12 +90,22 @@ with nothing that marks a heading; Markdown headings would be enough. A lesson
 without headings falls back to its paragraphs.
 
 **Changes.**
-- Rails: publish an event when a lesson is created, changed or deleted, as it
-  does for a finished transcript.
-- Embeddings service: a consumer and a Markdown chunker for lessons. An edited
-  lesson must replace its old chunks; the transcript pipeline skips positions
-  it has already stored, so that step can't be reused as it is.
-- Storage: chunks need a lesson id and heading path instead of a
-  `media_file_id` and clip times.
-- Search: it covers one recording at a time today. Decide whether students ask
-  about one lesson, or about a whole cohort's lessons and recordings together.
+- Rails: every time a lesson is submitted, publish an event with its lesson id
+  and text, as it does for a finished transcript. Deleting a lesson publishes
+  one too.
+- Embeddings service: a consumer and a Markdown chunker for lessons. Every
+  submit reindexes the whole lesson: its old chunks are deleted and the new ones
+  saved. Embed the new chunks before deleting the old, so a Google failure
+  doesn't leave the lesson out of search, and ignore an event older than what's
+  stored. (The transcript pipeline skips positions it has already stored, so
+  that step can't be reused as it is.)
+- Storage: each chunk has a source type and id, lesson or media file, since the
+  two kinds of id can be the same number. Lesson chunks have a heading path
+  instead of clip times.
+- Search: Rails passes the lesson ids and media file ids to search, and the
+  embeddings service only filters on them. Rails knows which lessons and
+  recordings belong to a cohort and who may see them; the embeddings service
+  doesn't need to know what a cohort is.
+
+**Still to decide.** Whether students search one lesson or recording at a time,
+or everything in their cohort. Passing ids works for both.
