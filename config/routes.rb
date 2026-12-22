@@ -30,6 +30,11 @@ Rails.application.routes.draw do
         post :complete
       end
     end
+
+    # Questions about a class recording, answered by the embeddings service.
+    resources :media_files, only: [] do
+      resource :transcript_search, only: :create
+    end
   end
 
   # A cohort's landing page, from the link its teacher shares.

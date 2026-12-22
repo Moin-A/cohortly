@@ -38,6 +38,8 @@ services:
       # The service only calls the Gemini API; Rails keeps GOOGLE_API_KEY for
       # Speech-to-Text. Two keys, because each is restricted to one Google API.
       GOOGLE_API_KEY: ${GEMINI_API_KEY}
+      # The same one Rails reads from .env. Without it, search refuses everyone.
+      JWT_SECRET: ${JWT_SECRET:-}
       # Presigned captions_url values are signed for "localhost" (correct for
       # Rails and ffmpeg, both on the host machine) — this container needs
       # the docker-compose service name instead to reach the same server.

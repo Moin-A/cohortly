@@ -113,3 +113,6 @@ en:
         storage_unavailable: "We can't reach the video storage right now. Try again in a moment."
         video_unavailable: "Live video is unavailable right now. Try again."
         video_not_configured: "Live video isn't set up yet."
+      transcript_search:
+        invalid_query: "Type a question, a few sentences at most."
+        unavailable: "Search isn't available right now. Try again in a moment."

@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel
 
 from app import config
+from app.auth import current_user_id
 from app.embeddings import Embedder
 from app.messaging.consumers import start_consumers
 from app.messaging.events import declare_topology
@@ -67,7 +68,9 @@ def get_embedder(request: Request) -> Embedder:
     return request.app.state.embedder
 
 
-@app.post("/media_files/{media_file_id}/search")
+# Reached only through Rails (Api::TranscriptSearchesController), which checks
+# that the user is in the recording's cohort; current_user_id is a second check.
+@app.post("/media_files/{media_file_id}/search", dependencies=[Depends(current_user_id)])
 async def search(
     media_file_id: int,
     body: SearchRequest,

@@ -9,6 +9,9 @@ data:
   # Cohortly takes db 2). Give Cohortly its own Redis later by changing this.
   REDIS_URL: redis://redis.reptrack.svc.cluster.local:6379/2
   RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+  # The embeddings service, inside the cluster only: Rails checks the cohort,
+  # then forwards searches here (Embeddings::Client).
+  EMBEDDINGS_URL: http://embeddings:8000
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -36,28 +39,23 @@ spec:
             # the container runs as an ordinary user.
             - name: HTTP_PORT
               value: "8080"
-            # Both Secrets are created by hand (see k8s/README.md).
-            - name: RAILS_MASTER_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: rails-secrets
-                  key: RAILS_MASTER_KEY
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: postgres-secrets
-                  key: POSTGRES_PASSWORD
-            # $(POSTGRES_PASSWORD) is filled in by Kubernetes from the line above.
+            # $(POSTGRES_PASSWORD) comes from postgres-secrets (envFrom below).
             - name: DATABASE_URL
               value: postgres://cohortly:$(POSTGRES_PASSWORD)@postgres:5432
             - name: REDIS_URL
               valueFrom: { configMapKeyRef: { name: rails-config, key: REDIS_URL } }
             - name: RABBITMQ_URL
               valueFrom: { configMapKeyRef: { name: rails-config, key: RABBITMQ_URL } }
+            - name: EMBEDDINGS_URL
+              valueFrom: { configMapKeyRef: { name: rails-config, key: EMBEDDINGS_URL } }
           # S3 runs outside this repo (a RustFS container on the Pi). Where it is
           # and its keys come from a Secret made by hand: S3_ENDPOINT,
           # S3_ACCESS_KEY, S3_SECRET_KEY (see k8s/README.md).
           envFrom:
+            # RAILS_MASTER_KEY and POSTGRES_PASSWORD, from Secrets created by
+            # hand (see k8s/README.md).
+            - secretRef: { name: rails-secrets }
+            - secretRef: { name: postgres-secrets }
             - secretRef: { name: s3-secrets }
             # Login for /sidekiq: SIDEKIQ_WEB_USER and SIDEKIQ_WEB_PASSWORD.
             # Optional: without it the pod still starts and /sidekiq lets nobody in.
@@ -66,6 +64,9 @@ spec:
             # and CLOUDFLARE_REALTIME_APP_TOKEN, from a Secret made by hand.
             # Optional: the pod starts without it; live streaming won't work.
             - secretRef: { name: cloudflare-realtime-secrets, optional: true }
+            # JWT_SECRET signs access tokens; the embeddings service checks them
+            # with the same one. Optional: without it Rails uses a key of its own.
+            - secretRef: { name: jwt-secrets, optional: true }
           # db:prepare runs before the server starts, so give it a few minutes
           # on a Pi before Kubernetes gives up and restarts the pod.
           startupProbe:
@@ -108,16 +109,7 @@ spec:
           image: ghcr.io/moin-a/cohortly # tag comes from kustomization.yaml
           command: [ "bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml" ]
           env:
-            - name: RAILS_MASTER_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: rails-secrets
-                  key: RAILS_MASTER_KEY
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: postgres-secrets
-                  key: POSTGRES_PASSWORD
+            # $(POSTGRES_PASSWORD) comes from postgres-secrets (envFrom below).
             - name: DATABASE_URL
               value: postgres://cohortly:$(POSTGRES_PASSWORD)@postgres:5432
             - name: REDIS_URL
@@ -128,6 +120,8 @@ spec:
           # and its keys come from a Secret made by hand: S3_ENDPOINT,
           # S3_ACCESS_KEY, S3_SECRET_KEY (see k8s/README.md).
           envFrom:
+            - secretRef: { name: rails-secrets }
+            - secretRef: { name: postgres-secrets }
             - secretRef: { name: s3-secrets }
             # Cloudflare Realtime (live streaming SFU): CLOUDFLARE_REALTIME_APP_ID
             # and CLOUDFLARE_REALTIME_APP_TOKEN, from a Secret made by hand.

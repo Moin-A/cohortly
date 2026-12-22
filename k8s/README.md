@@ -29,7 +29,7 @@ makes the cluster match it.
 |---|---|
 | `kustomization.yaml` | the list of files to apply, the namespace, and which image tag to run |
 | `namespace.yaml` | the `cohortly` namespace everything lives in |
-| `ingress.yaml` | Traefik routes for Cohortly's domain: `/media_files/{id}/search` → embeddings, everything else → Rails |
+| `ingress.yaml` | Traefik routes for Cohortly's domain: everything → Rails (the embeddings service is internal; Rails forwards searches) |
 | `rails.yaml` | Rails web (runs `db:prepare` when it starts), the Sidekiq worker, and their shared settings |
 | `postgres.yaml` | Postgres for Rails, with its own disk |
 | `embeddings.yaml` | the Python service |
@@ -117,6 +117,17 @@ kubectl -n cohortly create secret generic cloudflare-realtime-secrets \
 unset APP_TOKEN
 ```
 
+So that the embeddings service can check who is signed in, it and Rails share
+the key that signs access tokens. Without this Secret, search refuses everyone:
+
+```
+kubectl -n cohortly create secret generic jwt-secrets \
+  --from-literal=JWT_SECRET="$(openssl rand -hex 32)"
+kubectl -n cohortly rollout restart deploy/rails-web deploy/embeddings
+```
+
+Changing it later is safe: the app renews everyone's token by itself.
+
 Rails and Sidekiq don't start until `s3-secrets` exists. After the first
 deploy, create the bucket and let the React app upload class recordings to it.
 It's safe to run again, and needed if the app's address changes:
@@ -184,8 +195,9 @@ Argo CD, so the public path can't be used to trigger syncs by anyone else.
 ```
 kubectl -n cohortly get pods
 kubectl -n cohortly logs deploy/embeddings
-# Traefik picks the app by hostname, so send Cohortly's (from ingress.yaml):
-curl -X POST http://<pi-ip>/media_files/3/search -H 'Host: www.cohortly.co.in' \
+# Search goes through Rails (signed in, and a member of the cohort):
+curl -X POST http://<pi-ip>/api/media_files/3/transcript_search -H 'Host: www.cohortly.co.in' \
+  -H 'Authorization: Bearer <access token>' \
   -H 'Content-Type: application/json' -d '{"query": "budget"}'
 ```
 
