@@ -109,3 +109,48 @@ without headings falls back to its paragraphs.
 
 **Still to decide.** Whether students search one lesson or recording at a time,
 or everything in their cohort. Passing ids works for both.
+
+## Transcript search: contextual chunks, with prompt caching
+
+**Problem.** Each caption cue is embedded on its own, and a cue is only a few
+words (about 42 characters). "Never change it directly" doesn't say what "it"
+is, so a question about React state can miss it.
+
+**Goal.** Better matches from the transcript pipeline we already have, and
+hands-on experience with how prompt caching works.
+
+**Plan.** In `embeddings-service/app/ingest.py`, before embedding:
+
+1. Group neighbouring cues into stretches of 30-60 seconds.
+2. For each stretch, send Gemini the whole transcript plus that stretch, and get
+   back a sentence or two saying what it's about.
+3. Embed each cue with its stretch's note in front. Cues stay the chunks, so
+   clip times stay exact.
+
+One note per stretch, not per cue: an hour of class is roughly 1,000 cues, so
+that many calls, but only about 60-120 stretches.
+
+**Where prompt caching comes in.** Every call for a recording repeats the same
+transcript. Gemini can keep its processed form and charge less for it on the
+following calls. The number of calls stays the same, and nothing is cached on
+our side.
+
+- The prompt must start exactly the same each time: rules and transcript first,
+  the stretch last.
+- Start with implicit caching, which needs no extra parameters. A hit isn't
+  guaranteed; explicit caching (create a cache, pass its name) is the next step.
+- Make the first call alone, then the rest, so there's a cache to hit.
+- Log `usageMetadata.cachedContentTokenCount` to see whether it works. A missing
+  value means nothing was cached.
+- Short transcripts won't be cached. Google lists a 4,096-token minimum for
+  Gemini 3.5 Flash; check the one for `gemini-3.5-flash-lite`, which we use, and
+  its prices before building.
+
+**Changes to watch.**
+- Store the note apart from the cue's `text`, which students see as a source.
+- Recordings already indexed need reindexing, and ingest skips cues it has
+  already stored, so their old ones must be deleted first.
+- If Gemini fails, retry the message as for a failed embedding.
+
+**How we'll know it helped.** Ask the same list of real questions before and
+after, and compare which cues come back. Lessons can use the same step later.
