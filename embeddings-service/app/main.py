@@ -68,8 +68,8 @@ def get_embedder(request: Request) -> Embedder:
     return request.app.state.embedder
 
 
-# TODO: current_user_id says who is asking, not whether they may see this
-# recording. Only Rails knows who is in the cohort.
+# Reached only through Rails (Api::TranscriptSearchesController), which checks
+# that the user is in the recording's cohort; current_user_id is a second check.
 @app.post("/media_files/{media_file_id}/search", dependencies=[Depends(current_user_id)])
 async def search(
     media_file_id: int,

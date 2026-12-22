@@ -97,5 +97,11 @@ module Globals
   # After a reload, time for the old page's last part to arrive.
   RECORDING_LAST_PART_GRACE = 1.minute
 
+  # Searching a class recording (TranscriptSearch, Embeddings::Client). The
+  # longest question; timeouts in seconds, read long enough for an answer.
+  TRANSCRIPT_SEARCH_QUERY_MAX_LENGTH = 500
+  EMBEDDINGS_OPEN_TIMEOUT = 2
+  EMBEDDINGS_READ_TIMEOUT = 30
+
   freeze
 end

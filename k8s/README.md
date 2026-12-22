@@ -29,7 +29,7 @@ makes the cluster match it.
 |---|---|
 | `kustomization.yaml` | the list of files to apply, the namespace, and which image tag to run |
 | `namespace.yaml` | the `cohortly` namespace everything lives in |
-| `ingress.yaml` | Traefik routes for Cohortly's domain: `/media_files/{id}/search` → embeddings, everything else → Rails |
+| `ingress.yaml` | Traefik routes for Cohortly's domain: everything → Rails (the embeddings service is internal; Rails forwards searches) |
 | `rails.yaml` | Rails web (runs `db:prepare` when it starts), the Sidekiq worker, and their shared settings |
 | `postgres.yaml` | Postgres for Rails, with its own disk |
 | `embeddings.yaml` | the Python service |
@@ -195,8 +195,9 @@ Argo CD, so the public path can't be used to trigger syncs by anyone else.
 ```
 kubectl -n cohortly get pods
 kubectl -n cohortly logs deploy/embeddings
-# Traefik picks the app by hostname, so send Cohortly's (from ingress.yaml):
-curl -X POST http://<pi-ip>/media_files/3/search -H 'Host: www.cohortly.co.in' \
+# Search goes through Rails (signed in, and a member of the cohort):
+curl -X POST http://<pi-ip>/api/media_files/3/transcript_search -H 'Host: www.cohortly.co.in' \
+  -H 'Authorization: Bearer <access token>' \
   -H 'Content-Type: application/json' -d '{"query": "budget"}'
 ```
 

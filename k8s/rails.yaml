@@ -9,6 +9,9 @@ data:
   # Cohortly takes db 2). Give Cohortly its own Redis later by changing this.
   REDIS_URL: redis://redis.reptrack.svc.cluster.local:6379/2
   RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+  # The embeddings service, inside the cluster only: Rails checks the cohort,
+  # then forwards searches here (Embeddings::Client).
+  EMBEDDINGS_URL: http://embeddings:8000
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -43,6 +46,8 @@ spec:
               valueFrom: { configMapKeyRef: { name: rails-config, key: REDIS_URL } }
             - name: RABBITMQ_URL
               valueFrom: { configMapKeyRef: { name: rails-config, key: RABBITMQ_URL } }
+            - name: EMBEDDINGS_URL
+              valueFrom: { configMapKeyRef: { name: rails-config, key: EMBEDDINGS_URL } }
           # S3 runs outside this repo (a RustFS container on the Pi). Where it is
           # and its keys come from a Secret made by hand: S3_ENDPOINT,
           # S3_ACCESS_KEY, S3_SECRET_KEY (see k8s/README.md).
