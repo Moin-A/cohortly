@@ -9,6 +9,16 @@ module Video
     HWACCEL = { "h264_videotoolbox" => "videotoolbox", "h264_nvenc" => "cuda" }.freeze
     # Input is read a little past the slice; the trim filter makes the exact cut.
     READ_MARGIN_SECONDS = 1
+    # Segments are cut at the keyframes forced every SEGMENT_SECONDS. ffmpeg
+    # counts from the slice's first frame, which can be a little late, so it
+    # must accept a cut slightly early or it skips it. Safe only because there
+    # are no other keyframes (NO_OTHER_KEYFRAMES; -sc_threshold for libx264).
+    CUT_AFTER_SECONDS = SEGMENT_SECONDS - 0.5
+    NO_OTHER_KEYFRAMES = "99999" # -g: the most frames between two
+    # Each frame lasts until the next one starts (the last, as long as the one
+    # before it). Browser recordings claim every frame lasts 1 ms, and ffmpeg
+    # would add those up as the length of a slice's last segment.
+    FRAME_DURATIONS = "setts=duration=if(eq(NEXT_DTS\\,NOPTS)\\,PREV_OUTDURATION\\,NEXT_DTS-DTS)"
 
     module_function
 
@@ -23,7 +33,7 @@ module Video
         "-filter_complex", filter_graph(renditions, probe, duration),
         *renditions.each_index.flat_map { |i| [ "-map", "[v#{i}]" ] },
         "-c:v", encoder,
-        *(encoder == "libx264" ? [ "-preset", "veryfast" ] : []),
+        *(encoder == "libx264" ? [ "-preset", "veryfast", "-sc_threshold", "0" ] : []),
         *(threads ? [ "-threads", threads.to_s ] : []),
         *renditions.each_with_index.flat_map { |r, i| [ "-b:v:#{i}", r.bitrate ] },
         "-pix_fmt", "yuv420p",
@@ -34,9 +44,11 @@ module Video
         # jittery browser timestamp like 59.999 up to 60.0, which starts an
         # extra segment at the slice boundary.
         "-enc_time_base:v", "demux",
+        "-bsf:v", FRAME_DURATIONS,
+        "-g", NO_OTHER_KEYFRAMES,
         "-force_key_frames", "expr:gte(t,n_forced*#{SEGMENT_SECONDS})",
         "-output_ts_offset", seconds(start),
-        "-f", "hls", "-hls_time", SEGMENT_SECONDS.to_s, "-hls_playlist_type", "vod",
+        "-f", "hls", "-hls_time", CUT_AFTER_SECONDS.to_s, "-hls_playlist_type", "vod",
         "-start_number", (start / SEGMENT_SECONDS).round.to_s,
         "-hls_segment_filename", File.join(output_dir.to_s, "stream_%v", SEGMENT_PATTERN),
         "-var_stream_map", renditions.each_with_index.map { |r, i| "v:#{i},name:#{r.name}" }.join(" "),
