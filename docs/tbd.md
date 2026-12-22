@@ -65,3 +65,35 @@ minute. A bucket alone wouldn't keep room for searches.
 
 **When.** Before full-scale production, or sooner if searches start failing
 while recordings are being indexed.
+
+## Lesson search: a separate, structure-aware ingest pipeline
+
+**Problem.** Only class transcripts are indexed for search. Written lessons
+(`lessons.body`) aren't, so a question can't be answered from them.
+
+**Plan.** Index lessons through their own pipeline, next to the transcript one
+(`embeddings-service/app/ingest.py`), because the two need cutting differently:
+
+- **Lessons: structure-aware chunking.** Cut at the headings, so each chunk
+  covers one idea, and keep the heading path on it ("Setters > Why use them").
+  Split a section that's too long at its paragraphs. This is plain rules; it
+  needs no LLM.
+- **Transcripts: one chunk per caption cue, as now.** They have no headings.
+  Cutting at sentence ends, pauses or topic changes is a separate improvement.
+
+Both use the same `Embedder` and Qdrant, and the same step that writes answers.
+
+**Needed first.** A standard format for lessons. `lessons.body` is plain text
+with nothing that marks a heading; Markdown headings would be enough. A lesson
+without headings falls back to its paragraphs.
+
+**Changes.**
+- Rails: publish an event when a lesson is created, changed or deleted, as it
+  does for a finished transcript.
+- Embeddings service: a consumer and a Markdown chunker for lessons. An edited
+  lesson must replace its old chunks; the transcript pipeline skips positions
+  it has already stored, so that step can't be reused as it is.
+- Storage: chunks need a lesson id and heading path instead of a
+  `media_file_id` and clip times.
+- Search: it covers one recording at a time today. Decide whether students ask
+  about one lesson, or about a whole cohort's lessons and recordings together.
