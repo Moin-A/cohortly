@@ -71,3 +71,21 @@ async def test_search_returns_the_closest_cues_from_one_video_only(store: CueSto
     assert {hit["media_file_id"] for hit in hits} == {3}
     assert hits[0]["start"] == budget.start
     assert hits[0]["score"] > hits[1]["score"]
+
+
+async def test_cues_at_returns_those_cues_of_one_video_in_spoken_order(store: CueStore):
+    cues = [Cue(sequence_index=i, text=f"cue {i}", start=float(i), end=i + 1.0) for i in range(5)]
+    await store.upsert_cues(3, 7, cues, [vector(0.1)] * 5)
+    await store.upsert_cues(4, 9, cues, [vector(0.1)] * 5)
+
+    found = await store.cues_at(3, {4, 1, 2})
+
+    assert [(cue["media_file_id"], cue["sequence_index"], cue["text"]) for cue in found] == [
+        (3, 1, "cue 1"), (3, 2, "cue 2"), (3, 4, "cue 4"),
+    ]
+
+
+async def test_cues_at_skips_positions_that_do_not_exist(store: CueStore):
+    await store.upsert_cues(3, 7, [Cue(sequence_index=0, text="only", start=0.0, end=1.0)], [vector(0.1)])
+
+    assert [cue["text"] for cue in await store.cues_at(3, {-1, 0, 1})] == ["only"]

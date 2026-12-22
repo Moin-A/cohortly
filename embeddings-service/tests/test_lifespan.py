@@ -43,6 +43,7 @@ def started_consumers(monkeypatch):
 
     monkeypatch.setattr(main, "CueStore", FakeStore)
     monkeypatch.setattr(main, "Embedder", lambda **_kwargs: "embedder")
+    monkeypatch.setattr(main, "Generator", lambda **_kwargs: "generator")
     monkeypatch.setattr(main.aio_pika, "connect_robust", fake_connect)
     monkeypatch.setattr(main, "declare_topology", fake_declare_topology)
     monkeypatch.setattr(consumers, "consume", fake_consume)
