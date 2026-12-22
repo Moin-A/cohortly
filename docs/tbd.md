@@ -154,3 +154,41 @@ our side.
 
 **How we'll know it helped.** Ask the same list of real questions before and
 after, and compare which cues come back. Lessons can use the same step later.
+
+## Transcript search: rerank the matches with Jev
+
+**Problem.** Vector search compares the question and each cue as two separate
+vectors. That's fast but rough: a cue on the same subject can rank above the one
+that answers the question.
+
+**Plan.** Between the vector search and Gemini:
+
+1. Fetch about 50 candidates from Qdrant instead of 5 (`TOP_K`).
+2. Have Jev, TypeSafe AI's decision model, score how well each one answers the
+   question. Send the cue with its neighbours, as a cue alone is only a few words.
+3. Keep the best 5, add their neighbours and go on as now.
+
+If Jev fails or is slow, use Qdrant's order rather than fail the search.
+
+**Why Jev.** Cheap, and close to the best in the comparisons found on 2026-12-22,
+which are secondhand and used other data than ours:
+
+- One (Kapa's, 1,000 cases) scored Voyage rerank-3 0.535 and Jev 1.14 0.532, with
+  Jev ahead of the Cohere and Qwen models. Voyage also won on cost and speed
+  there. Another found Jev cheaper than Voyage, so it depends on the setup.
+- Listed at $0.042 per million input tokens (version 1.16 at $0.021 on
+  OpenRouter), output free. Tests came to roughly $0.60-$5 per 1,000 searches,
+  mostly with longer texts than ours. The cost follows the number of searches,
+  not the length of recordings.
+
+**Check before building.**
+- Prices, version and API in TypeSafe's own docs. Jev is a general decision
+  model that gives typed answers, not a ready-made rerank endpoint, so we write
+  the relevance question ourselves.
+- It's a new company and API key, and students' questions and class transcripts
+  would be sent to it. Check its data terms.
+- Time: tests saw about 0.5-1 second per search. It counts towards the time limit
+  planned above.
+
+**How we'll know it helped.** The same list of real questions as for contextual
+chunks, tried one change at a time. Try Voyage on it too if Jev disappoints.
