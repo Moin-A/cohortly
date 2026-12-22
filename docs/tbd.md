@@ -38,3 +38,30 @@ since it gets nothing.
 
 **Bonus.** With a row per device, a "signed-in devices" list with "sign out of
 other devices" becomes straightforward.
+
+## Transcript search: time limit and room beside indexing
+
+**Problem.** A search can outlast the 30 seconds Rails waits for it
+(`Globals::EMBEDDINGS_READ_TIMEOUT`). The embeddings service allows 30 seconds
+to embed the question, and the `search-answers` branch adds up to 20 more for
+Gemini to write the answer. Searches also share the embedder's 8 slots
+(`Embedder.CONCURRENCY`) with indexing, which makes one call per caption cue, so
+a question asked while a long recording is being indexed waits for a free slot.
+The student then sees "Search isn't available right now" while the service may
+still go on to call Gemini.
+
+**Why it can wait.** It's a worst case: it takes a slow Google, or indexing and
+a search at the same moment. We aren't running at production scale yet.
+
+**Plan.**
+- One limit of about 25 seconds on the whole search in the embeddings service,
+  answering 502 when it runs out. Rails already handles that.
+- Keep slots free for searches: a separate `Embedder` for them, or a cap on
+  indexing (6 of the 8, say).
+
+**Only if we reach Google's per-minute quota.** Pace indexing with a token
+bucket. The slots limit how many calls run at once, not how many go out per
+minute. A bucket alone wouldn't keep room for searches.
+
+**When.** Before full-scale production, or sooner if searches start failing
+while recordings are being indexed.
