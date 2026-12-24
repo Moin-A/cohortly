@@ -6,6 +6,7 @@ from qdrant_client.models import (
     FieldCondition,
     Filter,
     FilterSelector,
+    MatchAny,
     MatchValue,
     PointStruct,
     Range,
@@ -111,6 +112,23 @@ class CueStore:
             with_payload=True,
         )
         return [{**point.payload, "score": point.score} for point in response.points]
+
+    async def cues_at(self, media_file_id: int, sequence_indices: set[int]) -> list[dict]:
+        """The cues of one video at these positions, in the order they were
+        said. Positions the video doesn't have are skipped."""
+        points, _ = await self.client.scroll(
+            collection_name=self.COLLECTION,
+            scroll_filter=Filter(
+                must=[
+                    FieldCondition(key="media_file_id", match=MatchValue(value=media_file_id)),
+                    FieldCondition(key="sequence_index", match=MatchAny(any=sorted(sequence_indices))),
+                ]
+            ),
+            with_payload=True,
+            with_vectors=False,
+            limit=len(sequence_indices),
+        )
+        return sorted((point.payload for point in points), key=lambda cue: cue["sequence_index"])
 
     def _media_file_filter(self, media_file_id: int) -> Filter:
         return Filter(must=[FieldCondition(key="media_file_id", match=MatchValue(value=media_file_id))])

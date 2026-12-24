@@ -4,7 +4,7 @@ import jwt
 import pytest
 
 from app import config
-from test_search_endpoint import QUERY, client, embedder  # noqa: F401 (fixtures)
+from test_search_endpoint import QUERY, client, embedder, generator  # noqa: F401 (fixtures)
 
 SECRET = "a-secret-only-for-tests-0123456789abcdef"
 
