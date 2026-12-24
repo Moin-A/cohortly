@@ -90,6 +90,49 @@ RSpec.describe "GraphQL chapters and activities", type: :request do
     end
   end
 
+  describe "updateActivity" do
+    let(:chapter) { cohort.chapters.create!(title: "Week 1") }
+    let!(:activity) { chapter.activities.create!(title: "Kickoff", activitable: LiveSession.new(cohort:, status: "scheduled")) }
+
+    def update_activity(user, title, id: activity.id)
+      graphql(user, <<~GQL, id:, title:)
+        mutation($id: ID!, $title: String!) {
+          updateActivity(id: $id, title: $title) {
+            activity { id title item { __typename } }
+            errors { field message }
+          }
+        }
+      GQL
+    end
+
+    it "renames an activity, which stays the same kind and in the same place" do
+      chapter.activities.create!(title: "Homework", activitable: Assignment.new)
+      result = update_activity(teacher, " Kickoff call ")
+
+      expect(result.dig("data", "updateActivity")).to eq(
+        "activity" => { "id" => activity.id.to_s, "title" => "Kickoff call", "item" => { "__typename" => "LiveSession" } }, "errors" => []
+      )
+      expect(chapter.activities.order(:position).pluck(:title)).to eq([ "Kickoff call", "Homework" ])
+    end
+
+    it "hands back what's wrong" do
+      result = update_activity(teacher, " ")
+
+      expect(result.dig("data", "updateActivity", "activity")).to be_nil
+      expect(result.dig("data", "updateActivity", "errors").pluck("field")).to eq([ "title" ])
+      expect(activity.reload.title).to eq("Kickoff")
+    end
+
+    it "lets only the cohort's teacher rename one" do
+      cohort.enrollments.create!(student:)
+
+      expect(error_code(update_activity(student, "Mine"))).to eq("FORBIDDEN")
+      expect(error_code(update_activity(nil, "Mine"))).to eq("UNAUTHENTICATED")
+      expect(error_code(update_activity(teacher, "Mine", id: 0))).to eq("NOT_FOUND")
+      expect(activity.reload.title).to eq("Kickoff")
+    end
+  end
+
   describe "deleteChapter and deleteActivity" do
     let(:chapter) { cohort.chapters.create!(title: "Week 1") }
     let!(:activity) { chapter.activities.create!(title: "Reading", activitable: Lesson.new) }

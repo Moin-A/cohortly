@@ -9,6 +9,7 @@ module Types
     field :create_chapter, mutation: Mutations::CreateChapter
     field :delete_chapter, mutation: Mutations::DeleteChapter
     field :create_activity, mutation: Mutations::CreateActivity
+    field :update_activity, mutation: Mutations::UpdateActivity
     field :delete_activity, mutation: Mutations::DeleteActivity
   end
 end
