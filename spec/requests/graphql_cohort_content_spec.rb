@@ -133,6 +133,64 @@ RSpec.describe "GraphQL chapters and activities", type: :request do
     end
   end
 
+  describe "an assignment's document" do
+    let(:chapter) { cohort.chapters.create!(title: "Week 1") }
+    let(:activity) { chapter.activities.create!(title: "Homework", activitable: Assignment.new) }
+
+    def write(user, instructions, id: activity.id)
+      graphql(user, <<~GQL, id:, instructions:)
+        mutation($id: ID!, $instructions: String!) {
+          updateAssignment(id: $id, instructions: $instructions) { activity { id } errors { field message } }
+        }
+      GQL
+    end
+
+    def read(user)
+      result = graphql(user, "query($id: ID!) { activity(id: $id) { title item { ... on Assignment { instructions } } } }", id: activity.id)
+      result.dig("data", "activity")
+    end
+
+    it "is blank for a new assignment, then what the teacher writes, for the students too" do
+      cohort.enrollments.create!(student:)
+      expect(read(teacher)).to eq("title" => "Homework", "item" => { "instructions" => nil })
+
+      html = '<h2>Brief</h2><p>Read <strong>this</strong> <a href="https://example.com">page</a></p><ol start="2"><li><p>Reply</p></li></ol>'
+      expect(write(teacher, html).dig("data", "updateAssignment", "errors")).to eq([])
+      expect(read(student).dig("item", "instructions")).to eq(html)
+
+      write(teacher, "")
+      expect(read(teacher).dig("item", "instructions")).to be_nil
+    end
+
+    it "never stores scripts" do
+      write(teacher, '<p onclick="steal()">Hi<script>steal()</script> <a href="javascript:steal()">there</a><img src="x" onerror="steal()"></p>')
+
+      expect(read(teacher).dig("item", "instructions")).not_to match(/<script|onclick|onerror|javascript:|<img/)
+    end
+
+    it "hands back what's wrong" do
+      result = write(teacher, "a" * (Globals::ASSIGNMENT_DOCUMENT_MAX_LENGTH + 1))
+
+      expect(result.dig("data", "updateAssignment", "errors").pluck("field")).to eq([ "instructions" ])
+    end
+
+    it "is written only by the cohort's teacher, and only on an assignment" do
+      cohort.enrollments.create!(student:)
+      lesson = chapter.activities.create!(title: "Reading", activitable: Lesson.new)
+
+      expect(error_code(write(student, "Mine"))).to eq("FORBIDDEN")
+      expect(error_code(write(nil, "Mine"))).to eq("UNAUTHENTICATED")
+      expect(error_code(write(teacher, "Mine", id: lesson.id))).to eq("NOT_FOUND")
+      expect(read(teacher).dig("item", "instructions")).to be_nil
+    end
+
+    it "is hidden from people outside the cohort" do
+      outsider = Student.create!(email: "outsider@example.com", password: "password123")
+
+      expect([ read(student), read(outsider), read(nil) ]).to eq([ nil, nil, nil ])
+    end
+  end
+
   describe "deleteChapter and deleteActivity" do
     let(:chapter) { cohort.chapters.create!(title: "Week 1") }
     let!(:activity) { chapter.activities.create!(title: "Reading", activitable: Lesson.new) }
