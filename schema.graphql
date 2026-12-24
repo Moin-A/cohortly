@@ -67,6 +67,11 @@ type Cohort {
   liveSession: LiveSession
 
   """
+  All its classes, oldest first.
+  """
+  liveSessions: [LiveSession!]!
+
+  """
   For its teacher: the most seats their plan leaves for it. Null means no cap.
   """
   maxCapacity: Int
@@ -170,10 +175,22 @@ type Lesson {
 type LiveSession {
   endedAt: ISO8601DateTime
   id: ID!
+
+  """
+  In order. Usually one; more if the teacher's page was reloaded.
+  """
+  recordings: [MediaFile!]!
   scheduledEndAt: ISO8601DateTime
   scheduledStartAt: ISO8601DateTime
   startedAt: ISO8601DateTime
   status: String!
+}
+
+"""
+A recording of a class.
+"""
+type MediaFile {
+  id: ID!
 }
 
 type Mutation {

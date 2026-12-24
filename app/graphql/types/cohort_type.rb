@@ -22,6 +22,7 @@ module Types
     field :can_charge, Boolean, null: false, description: "Whether your plan lets you set a price on it."
     field :can_edit, Boolean, null: false, description: "Whether you can change it: you teach it, and your plan hasn't ended."
     field :live_session, LiveSessionType, description: "The class that's on now. While it's still starting, only its teacher sees it."
+    field :live_sessions, [ LiveSessionType ], null: false, description: "All its classes, oldest first."
     field :chapters, [ ChapterType ], null: false
 
     # Only its teacher and actively enrolled students can see a cohort.
@@ -43,6 +44,8 @@ module Types
     def live_session
       object.current_live_session if object.current_live_session&.open_to?(current_user)
     end
+
+    def live_sessions = object.live_sessions.order(:id)
 
     def chapters = dataload_association(:chapters)
 
