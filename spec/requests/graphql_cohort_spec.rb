@@ -69,6 +69,22 @@ RSpec.describe "GraphQL cohort", type: :request do
     )
   end
 
+  it "gives every class with its recordings, oldest first, to the students too" do
+    cohort.enrollments.create!(student:)
+    unrecorded = cohort.live_sessions.sole
+    recorded = cohort.live_sessions.create!(status: "ended")
+    recordings = Array.new(2) { recorded.recordings.create!(status: "ready") }
+
+    post "/graphql", params: { query: "query($id: ID!) { cohort(id: $id) { liveSessions { id recordings { id } } } }", variables: { id: cohort.id } },
+                     headers: { "Authorization" => "Bearer #{AccessToken.encode(student)}" }, as: :json
+
+    expect(json["errors"]).to be_nil
+    expect(json.dig("data", "cohort", "liveSessions")).to eq([
+      { "id" => unrecorded.id.to_s, "recordings" => [] },
+      { "id" => recorded.id.to_s, "recordings" => recordings.map { { "id" => it.id.to_s } } }
+    ])
+  end
+
   it "gives the image as a URL on this app" do
     cohort.image.attach(io: StringIO.new(file_fixture_webp), filename: "cover.webp", content_type: "image/webp")
 

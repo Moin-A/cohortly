@@ -8,5 +8,8 @@ module Types
     field :scheduled_end_at, GraphQL::Types::ISO8601DateTime
     field :started_at, GraphQL::Types::ISO8601DateTime
     field :ended_at, GraphQL::Types::ISO8601DateTime
+    field :recordings, [ MediaFileType ], null: false, description: "In order. Usually one; more if the teacher's page was reloaded."
+
+    def recordings = dataload_association(:recordings)
   end
 end
