@@ -3,21 +3,22 @@
 module Api
   # A cohort's teacher runs its live classes:
   #
-  #   POST /api/cohorts/:cohort_id/live_sessions   starts one ("starting")
-  #   POST /api/live_sessions/:id/publish          sends camera and microphone: it's live
-  #   POST /api/live_sessions/:id/end              ends it
+  #   POST /api/live_sessions/:id/start     opens one planned in a chapter ("starting")
+  #   POST /api/live_sessions/:id/publish   sends camera and microphone: it's live
+  #   POST /api/live_sessions/:id/end       ends it
   #
   # Between the first two the teacher connects like everyone else
   # (LiveSessionParticipantsController). After a dropped connection they
   # connect and publish again.
   class LiveSessionsController < BaseController
     before_action :authenticate_user!
-    before_action :set_cohort, only: :create
-    before_action :set_taught_live_session, only: %i[publish finish]
+    before_action :set_taught_live_session
 
-    def create
-      live_session = cohort.live_sessions.create!
-      render json: live_session_json(live_session), status: :created
+    def start
+      return render_error(:plan_ended, :forbidden) if live_session.cohort.teacher.plan_ended?
+      return render_error("live_session.already_started", :conflict) unless live_session.start
+
+      render json: live_session_json(live_session)
     rescue ActiveRecord::RecordNotUnique # one starting or live class per cohort
       render_error("live_session.already_live", :conflict)
     end
@@ -44,10 +45,15 @@ module Api
 
     # A teacher whose plan has ended can still finish a class that's on.
     def set_taught_live_session
-      self.live_session = LiveSession.find_by(id: params.expect(:id))
+      self.live_session = LiveSession.find_by(id: live_session_params)
       return render_error(:not_found, :not_found) unless live_session&.member?(current_user)
 
       render_error(:teacher_only, :forbidden) unless live_session.taught_by?(current_user)
+    end
+
+    # The live session's id, from the URL (/api/live_sessions/:id/...).
+    def live_session_params
+      params.expect(:id)
     end
 
     def publish_params

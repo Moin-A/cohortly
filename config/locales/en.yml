@@ -103,6 +103,7 @@ en:
       image_missing: "Choose an image to upload."
       live_session:
         already_live: "This cohort already has a live class."
+        already_started: "This class has already been started."
         not_open: "This class isn't open to join right now."
         invalid_tracks: "Send a camera or microphone to go live."
         students_only: "You teach this class. Open Go live to run it."
