@@ -22,12 +22,13 @@ async def fetch_vtt(_url: str) -> str:
 
 @pytest.mark.asyncio
 async def test_embeds_and_stores_every_cue(store: CueStore):
-    body = {"media_file_id": 8001, "transcode_id": 1, "language": "en-US", "captions_url": "https://example/captions.vtt"}
+    body = {"media_file_id": 8001, "transcode_id": 1, "chapter_id": 4, "language": "en-US", "captions_url": "https://example/captions.vtt"}
     embedder = FakeEmbedder()
 
     await handle_transcript_ready(body, store, embedder, fetch_vtt)
 
     assert await store.existing_indices(8001) == {0, 1}
+    assert [cue["chapter_id"] for cue in await store.cues_at(8001, {0, 1})] == [4, 4]
     assert embedder.calls == ["Hi.", "There."]
     await store.delete_media_file(8001)
 

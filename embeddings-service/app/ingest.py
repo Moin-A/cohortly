@@ -15,7 +15,7 @@ async def handle_transcript_ready(body: dict, store: CueStore, embedder: Embedde
     missing = await missing_cues(cues, media_file_id, store)
     vectors = await embed_all(missing, embedder)
 
-    await store.upsert_cues(media_file_id, transcode_id, missing, vectors)
+    await store.upsert_cues(media_file_id, transcode_id, missing, vectors, chapter_id=body.get("chapter_id"))
 
     # A re-transcription can produce fewer cues than before; anything beyond
     # the new count is stale and would otherwise linger in search forever.

@@ -103,7 +103,7 @@ async def test_search_returns_the_closest_cues_from_the_requested_video(client, 
 
     assert embedder.calls == [QUERY]
     assert response.json()["sources"] == [
-        {"media_file_id": 3, "transcode_id": 7, "sequence_index": 12,
+        {"media_file_id": 3, "transcode_id": 7, "chapter_id": None, "sequence_index": 12,
          "text": "the budget was approved", "start": 45.2, "end": 48.1, "score": pytest.approx(1.0)},
     ]
 

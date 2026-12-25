@@ -51,7 +51,14 @@ class CueStore:
         )
         return {point.payload["sequence_index"] for point in points}
 
-    async def upsert_cues(self, media_file_id: int, transcode_id: int, cues: list[Cue], vectors: list[list[float]]) -> None:
+    async def upsert_cues(
+        self,
+        media_file_id: int,
+        transcode_id: int,
+        cues: list[Cue],
+        vectors: list[list[float]],
+        chapter_id: int | None = None,  # None: the class wasn't planned in a chapter
+    ) -> None:
         # Builds one Qdrant point per cue. zip() walks the two lists side by
         # side — first cue with first vector, second with second — so
         # `vectors` must be in the same order as `cues`. Same as:
@@ -71,6 +78,7 @@ class CueStore:
                 payload={
                     "media_file_id": media_file_id,
                     "transcode_id": transcode_id,
+                    "chapter_id": chapter_id,
                     "sequence_index": cue.sequence_index,
                     "text": cue.text,
                     "start": cue.start,
