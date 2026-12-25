@@ -32,6 +32,12 @@ module Globals
   CHAPTER_TITLE_MAX_LENGTH = 120
   ACTIVITY_TITLE_MAX_LENGTH = 160
 
+  # An assignment's document (Assignment#instructions): its longest HTML, and
+  # what the rich text editor can make. Anything else is dropped on save.
+  ASSIGNMENT_DOCUMENT_MAX_LENGTH = 100_000
+  ASSIGNMENT_DOCUMENT_TAGS = %w[p br h2 h3 strong em u s code a ul ol li blockquote pre hr].freeze
+  ASSIGNMENT_DOCUMENT_ATTRIBUTES = %w[href start].freeze
+
   # Cohort image (Create Cohort's "Cohort Image"): the kinds and size accepted.
   COHORT_IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
   COHORT_IMAGE_MAX_BYTES = 5.megabytes
