@@ -46,10 +46,10 @@ RSpec.describe "A teacher whose plan has ended", type: :request do
     expect(json.dig("data", "createCohort")).to eq("cohort" => nil, "errors" => [ { "message" => message } ])
   end
 
-  it "can't start a live class, even with one scheduled" do
-    cohort.live_sessions.create!(status: "scheduled")
+  it "can't start a live class" do
+    live_session = cohort.live_sessions.create!(status: "scheduled")
 
-    post "/api/cohorts/#{cohort.id}/live_sessions", headers: as(teacher), as: :json
+    post "/api/live_sessions/#{live_session.id}/start", headers: as(teacher), as: :json
 
     expect(response).to have_http_status(:forbidden)
     expect(response.parsed_body["error"]).to eq(message)

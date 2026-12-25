@@ -22,22 +22,43 @@ RSpec.describe "API live sessions", :cloudflare_realtime, type: :request do
     allow(Cloudflare::Realtime::Api::Session).to receive(:new).and_return(api)
   end
 
-  describe "POST /api/cohorts/:cohort_id/live_sessions" do
-    def start(user) = post("/api/cohorts/#{cohort.id}/live_sessions", headers: as(user), as: :json)
+  describe "POST /api/live_sessions/:id/start" do
+    let(:live_session) { cohort.live_sessions.create!(status: "scheduled") }
 
-    it "lets the cohort's teacher start a class" do
+    def start(user) = post("/api/live_sessions/#{live_session.id}/start", headers: as(user), as: :json)
+
+    it "lets the cohort's teacher start a planned class" do
       start(teacher)
 
-      expect(response).to have_http_status(:created)
-      expect(json).to include("cohort_id" => cohort.id, "status" => "starting")
+      expect(response).to have_http_status(:ok)
+      expect(json).to include("id" => live_session.id, "status" => "starting")
     end
 
-    it "refuses a second class while one is starting or live" do
-      cohort.live_sessions.create!
+    it "refuses while another class is live" do
+      cohort.live_sessions.create!(status: "live")
 
       start(teacher)
 
       expect(response).to have_http_status(:conflict)
+      expect(live_session.reload).to be_scheduled
+    end
+
+    it "takes over from a class that was started but never got on air" do
+      earlier = cohort.live_sessions.create!(status: "starting")
+
+      start(teacher)
+
+      expect(live_session.reload).to be_starting
+      expect(earlier.reload).to be_scheduled
+    end
+
+    it "refuses a class that was already held" do
+      live_session.update!(status: "ended")
+
+      start(teacher)
+
+      expect(response).to have_http_status(:conflict)
+      expect(live_session.reload).to be_ended
     end
 
     it "refuses a student" do
@@ -46,14 +67,14 @@ RSpec.describe "API live sessions", :cloudflare_realtime, type: :request do
       expect(response).to have_http_status(:forbidden)
     end
 
-    it "hides the cohort from anyone outside it" do
+    it "hides the class from anyone outside the cohort" do
       start(stranger)
 
       expect(response).to have_http_status(:not_found)
     end
 
     it "needs a signed-in user" do
-      post "/api/cohorts/#{cohort.id}/live_sessions", as: :json
+      post "/api/live_sessions/#{live_session.id}/start", as: :json
 
       expect(response).to have_http_status(:unauthorized)
     end

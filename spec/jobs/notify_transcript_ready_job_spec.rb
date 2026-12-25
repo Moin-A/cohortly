@@ -64,6 +64,23 @@ RSpec.describe NotifyTranscriptReadyJob, :fake_video_storage, type: :job do
       expect(transcode.reload.transcript_notified_at).to be_present
     end
 
+    it "says which chapter the class was planned in, if any" do
+      published = []
+      allow(Video::TranscriptEvents).to receive(:publish) { |_routing_key, body| published << body[:chapter_id] }
+      cohort = Cohort.create!(teacher: Teacher.create!(email: "teacher@example.com", password: "password123"), title: "Rails payments")
+      chapter = cohort.chapters.create!(title: "Week 1")
+      planned = LiveSession.new(cohort:, status: "ended")
+      chapter.activities.create!(title: "Kickoff call", activitable: planned)
+
+      [ planned, cohort.live_sessions.create!(status: "ended") ].each do |live_session|
+        media_file.update!(live_session:)
+        transcode.reload.update!(transcript_notified_at: nil)
+        described_class.perform_now(transcode)
+      end
+
+      expect(published).to eq([ chapter.id, nil ])
+    end
+
     it "keeps retrying while the broker never confirms, then gives up without acknowledging" do
       attempts = 0
       allow(Video::TranscriptEvents).to receive(:publish) do

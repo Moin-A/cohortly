@@ -2,8 +2,8 @@
 
 # One live class for a cohort. Holds the class's own state only: who is
 # connected to Cloudflare, the teacher included, lives in its participants.
-# Planned ahead it's "scheduled" and an activity in a chapter; "Go live"
-# without a plan starts one straight away ("starting").
+# Planned as an activity in a chapter it's "scheduled"; "Go live" on that
+# activity starts it ("starting").
 class LiveSession < ApplicationRecord
   include Activitable
 
@@ -39,6 +39,17 @@ class LiveSession < ApplicationRecord
   # publishes, everyone else watches.
   def participant_class_for(user)
     taught_by?(user) ? LiveSessionParticipant::Teacher : LiveSessionParticipant::Student
+  end
+
+  # Go live. A class that was started but never got on air goes back to being
+  # planned, to make room. False if this one was started before.
+  def start
+    cohort.with_lock do
+      next false unless reload.scheduled?
+
+      cohort.live_sessions.starting.update_all(status: "scheduled", updated_at: Time.current)
+      update!(status: "starting")
+    end
   end
 
   private
