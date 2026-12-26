@@ -137,7 +137,7 @@ RSpec.describe "GraphQL chapters and activities", type: :request do
     let(:chapter) { cohort.chapters.create!(title: "Week 1") }
     let(:activity) { chapter.activities.create!(title: "Homework", activitable: Assignment.new) }
 
-    def write(user, instructions, id: activity.id)
+    def update_assignment(user, instructions, id: activity.id)
       graphql(user, <<~GQL, id:, instructions:)
         mutation($id: ID!, $instructions: String!) {
           updateAssignment(id: $id, instructions: $instructions) { activity { id } errors { field message } }
@@ -150,26 +150,78 @@ RSpec.describe "GraphQL chapters and activities", type: :request do
       result.dig("data", "activity")
     end
 
-    it "is blank for a new assignment, then what the teacher writes, for the students too" do
-      cohort.enrollments.create!(student:)
+    def publish_assignment(user, id: activity.id)
+      graphql(user, "mutation($id: ID!) { publishAssignment(id: $id) { activity { id } errors { field message } } }", id:)
+    end
+
+    def document(user) = read(user).dig("item", "instructions")
+
+    def status
+      result = graphql(teacher, "query($id: ID!) { activity(id: $id) { item { ... on Assignment { status } } } }", id: activity.id)
+      result.dig("data", "activity", "item", "status")
+    end
+
+    it "is blank for a new assignment, then what the teacher writes" do
       expect(read(teacher)).to eq("title" => "Homework", "item" => { "instructions" => nil })
 
       html = '<h2>Brief</h2><p>Read <strong>this</strong> <a href="https://example.com">page</a></p><ol start="2"><li><p>Reply</p></li></ol>'
-      expect(write(teacher, html).dig("data", "updateAssignment", "errors")).to eq([])
-      expect(read(student).dig("item", "instructions")).to eq(html)
+      expect(update_assignment(teacher, html).dig("data", "updateAssignment", "errors")).to be_empty
+      expect(document(teacher)).to eq(html)
 
-      write(teacher, "")
-      expect(read(teacher).dig("item", "instructions")).to be_nil
+      update_assignment(teacher, "")
+      expect(document(teacher)).to be_nil
+    end
+
+    it "is a draft only the teacher sees, until it's published" do
+      cohort.enrollments.create!(student:)
+      update_assignment(teacher, "<h2>Brief</h2>")
+      expect([ status, document(teacher), document(student) ]).to eq([ "draft", "<h2>Brief</h2>", nil ])
+
+      expect(publish_assignment(teacher).dig("data", "publishAssignment", "errors")).to be_empty
+      expect([ status, document(teacher), document(student) ]).to eq([ "published", "<h2>Brief</h2>", "<h2>Brief</h2>" ])
+    end
+
+    it "keeps later edits private until it's published again" do
+      cohort.enrollments.create!(student:)
+      update_assignment(teacher, "<h2>Old</h2>")
+      publish_assignment(teacher)
+
+      update_assignment(teacher, "<h2>New</h2>")
+      expect([ status, document(teacher), document(student) ]).to eq([ "unpublished changes", "<h2>New</h2>", "<h2>Old</h2>" ])
+
+      publish_assignment(teacher)
+      expect([ status, document(student) ]).to eq([ "published", "<h2>New</h2>" ])
+    end
+
+    it "keeps the published text when there's no draft to publish" do
+      cohort.enrollments.create!(student:)
+      update_assignment(teacher, "<h2>Brief</h2>")
+      publish_assignment(teacher)
+
+      update_assignment(teacher, "")
+      publish_assignment(teacher)
+      expect([ status, document(teacher), document(student) ]).to eq([ "published", "<h2>Brief</h2>", "<h2>Brief</h2>" ])
+    end
+
+    it "is published only by the cohort's teacher, and only if it's an assignment" do
+      cohort.enrollments.create!(student:)
+      lesson = chapter.activities.create!(title: "Reading", activitable: Lesson.new)
+      update_assignment(teacher, "<h2>Brief</h2>")
+
+      expect(error_code(publish_assignment(student))).to eq("FORBIDDEN")
+      expect(error_code(publish_assignment(nil))).to eq("UNAUTHENTICATED")
+      expect(error_code(publish_assignment(teacher, id: lesson.id))).to eq("NOT_FOUND")
+      expect(document(student)).to be_nil
     end
 
     it "never stores scripts" do
-      write(teacher, '<p onclick="steal()">Hi<script>steal()</script> <a href="javascript:steal()">there</a><img src="x" onerror="steal()"></p>')
+      update_assignment(teacher, '<p onclick="steal()">Hi<script>steal()</script> <a href="javascript:steal()">there</a><img src="x" onerror="steal()"></p>')
 
       expect(read(teacher).dig("item", "instructions")).not_to match(/<script|onclick|onerror|javascript:|<img/)
     end
 
     it "hands back what's wrong" do
-      result = write(teacher, "a" * (Globals::ASSIGNMENT_DOCUMENT_MAX_LENGTH + 1))
+      result = update_assignment(teacher, "a" * (Globals::ASSIGNMENT_DOCUMENT_MAX_LENGTH + 1))
 
       expect(result.dig("data", "updateAssignment", "errors").pluck("field")).to eq([ "instructions" ])
     end
@@ -178,9 +230,9 @@ RSpec.describe "GraphQL chapters and activities", type: :request do
       cohort.enrollments.create!(student:)
       lesson = chapter.activities.create!(title: "Reading", activitable: Lesson.new)
 
-      expect(error_code(write(student, "Mine"))).to eq("FORBIDDEN")
-      expect(error_code(write(nil, "Mine"))).to eq("UNAUTHENTICATED")
-      expect(error_code(write(teacher, "Mine", id: lesson.id))).to eq("NOT_FOUND")
+      expect(error_code(update_assignment(student, "Mine"))).to eq("FORBIDDEN")
+      expect(error_code(update_assignment(nil, "Mine"))).to eq("UNAUTHENTICATED")
+      expect(error_code(update_assignment(teacher, "Mine", id: lesson.id))).to eq("NOT_FOUND")
       expect(read(teacher).dig("item", "instructions")).to be_nil
     end
 

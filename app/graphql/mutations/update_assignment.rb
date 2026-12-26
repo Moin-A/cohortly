@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module Mutations
-  # The cohort's teacher writes an assignment's document.
+  # The cohort's teacher writes an assignment's document. Students see it once
+  # it's published (PublishAssignment).
   class UpdateAssignment < BaseMutation
     teacher_of Activity, by: :id
 

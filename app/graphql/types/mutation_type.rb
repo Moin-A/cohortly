@@ -11,6 +11,7 @@ module Types
     field :create_activity, mutation: Mutations::CreateActivity
     field :update_activity, mutation: Mutations::UpdateActivity
     field :update_assignment, mutation: Mutations::UpdateAssignment
+    field :publish_assignment, mutation: Mutations::PublishAssignment
     field :delete_activity, mutation: Mutations::DeleteActivity
   end
 end
