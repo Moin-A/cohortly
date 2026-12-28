@@ -34,20 +34,11 @@ module Video
     end
 
     def with_channel(routing_key)
-      connection = Bunny.new(Rails.configuration.x.transcript_events.amqp_url)
-      connection.start
-      channel = connection.create_channel
-      exchange = channel.topic(Rails.configuration.x.transcript_events.exchange, durable: true)
-      queue = channel.queue(routing_key.tr(".", "_"), durable: true, arguments: { "x-dead-letter-exchange" => RETRY_EXCHANGE })
-      queue.bind(exchange, routing_key:)
-      yield channel, exchange
-    ensure
-      # A slow/failed close must never mask a publish that already succeeded
-      # (or override the real failure with a less useful one).
-      begin
-        connection&.close
-      rescue Bunny::Exception, IOError, SystemCallError, Timeout::Error
-        nil
+      RabbitConnection.new_connection do |channel|
+        exchange = channel.topic(Rails.configuration.x.transcript_events.exchange, durable: true)
+        queue = channel.queue(routing_key.tr(".", "_"), durable: true, arguments: { "x-dead-letter-exchange" => RETRY_EXCHANGE })
+        queue.bind(exchange, routing_key:)
+        yield channel, exchange
       end
     end
   end
