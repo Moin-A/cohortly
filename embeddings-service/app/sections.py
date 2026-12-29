@@ -24,6 +24,8 @@ class HeadingReader:
              elif self.is_heading:
                   self.sections[-1]["heading"] += piece
              else:
+                  if not self.sections:
+                      self.sections.append({"heading": "", "text": ""})
                   self.sections[-1]["text"] += piece     
 
             
