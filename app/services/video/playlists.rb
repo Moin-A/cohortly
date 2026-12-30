@@ -10,6 +10,7 @@ module Video
     AUDIO_GROUP = "aud"
     AUDIO_DIR = "audio"
     SUBTITLES_GROUP = "subs"
+    PIECE = /^[^#\s].*$/ # a line naming a file, not a tag
 
     module_function
 
@@ -52,6 +53,18 @@ module Video
         lines << "#EXT-X-STREAM-INF:#{attributes.join(",")}" << "#{stream_dir(rendition)}/#{INDEX}"
       end
       lines.join("\n") + "\n"
+    end
+
+    # A stored playlist, ready for a browser. Storage is private, so each piece
+    # it names becomes a signed link. The master names only other playlists,
+    # which the browser asks Rails for, so it stays as it is.
+    def for_browser(key, storage: Storage.default)
+      text = storage.read(key)
+      return text if File.basename(key) == MASTER
+
+      pieces = text.scan(PIECE).map { |name| File.join(File.dirname(key), name) }
+      links = storage.urls_for(pieces, expires_in: Globals::RECORDING_PIECE_URL_TTL)
+      text.gsub(PIECE) { links.shift }
     end
   end
 end

@@ -145,14 +145,27 @@ module Video
       end
     end
 
-    # Lets pages on this origin PUT parts (the browser checks first: CORS).
-    def allow_browser_uploads!(origin)
-      rule = { allowed_origins: [ origin ], allowed_methods: %w[PUT], allowed_headers: %w[*], max_age_seconds: 1.hour.to_i }
+    # Lets pages on this origin PUT parts and read the pieces of a video (the
+    # browser checks: CORS). Both still need a signed link.
+    def allow_browser_access!(origin)
+      rule = { allowed_origins: [ origin ], allowed_methods: %w[GET PUT], allowed_headers: %w[*], max_age_seconds: 1.hour.to_i }
       guard { @client.put_bucket_cors(bucket:, cors_configuration: { cors_rules: [ rule ] }) }
     end
 
     def url_for(key, expires_in: Rails.configuration.x.video_storage.url_expiry)
       Aws::S3::Presigner.new(client: @client).presigned_url(:get_object, bucket:, key:, expires_in: expires_in.to_i)
+    end
+
+    # url_for, for the hundreds of pieces in an HLS list. Signs them itself:
+    # the Presigner prepares a whole request for each, about 4 times slower.
+    def urls_for(keys, expires_in:)
+      signer = Aws::Sigv4::Signer.new(service: "s3", region: @client.config.region,
+                                      credentials_provider: @client.config.credentials, uri_escape_path: false)
+      base = Aws::S3::Bucket.new(bucket, client: @client).url
+      keys.map do |key|
+        signer.presign_url(http_method: "GET", url: "#{base}/#{Seahorse::Util.uri_path_escape(key)}",
+                           body_digest: "UNSIGNED-PAYLOAD", expires_in: expires_in.to_i).to_s
+      end
     end
 
     private

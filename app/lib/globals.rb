@@ -98,6 +98,9 @@ module Globals
   # Recording a class (BrowserRecording). S3 numbers parts 1..10,000.
   RECORDING_MAX_PARTS = 10_000
   RECORDING_PART_URL_TTL = 15.minutes
+  # Watching one (Video::Playlists.for_browser). The browser loads the list of
+  # pieces once, so their links must outlast the class.
+  RECORDING_PIECE_URL_TTL = 3.hours
   # How long after its last part a recording counts as abandoned.
   RECORDING_ABANDONED_AFTER = 1.hour
   # After a reload, time for the old page's last part to arrive.

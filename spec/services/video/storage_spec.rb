@@ -59,6 +59,17 @@ RSpec.describe Video::Storage, :video_storage do
     expect(Net::HTTP.get(URI(video_storage.url_for("#{prefix}p.txt")))).to eq("signed")
   end
 
+  it "presigns many files at once, for as long as asked" do
+    keys = [ "#{prefix}seg_00000.ts", "#{prefix}a b+c.ts" ]
+    keys.each { |key| video_storage.put(key, key, content_type: "video/mp2t") }
+
+    urls = video_storage.urls_for(keys, expires_in: 3.hours)
+
+    expect(urls.map { |url| Net::HTTP.get(URI(url)) }).to eq(keys)
+    expect(urls).to all(include("X-Amz-Expires=10800"))
+    expect(Net::HTTP.get_response(URI(urls.first.sub("seg_00000", "seg_00001"))).code).to eq("403")
+  end
+
   describe "multipart uploads" do
     let(:key) { "#{prefix}recording.webm" }
 
@@ -103,6 +114,15 @@ RSpec.describe Video::Storage, :video_storage do
 
       expect(video_storage.exist?(key)).to be(false)
     end
+  end
+
+  it "lets pages on the app's address read files, and no other site's" do
+    video_storage.put("#{prefix}seg.ts", "video", content_type: "video/mp2t")
+    video_storage.allow_browser_access!("https://app.cohortly.test")
+    allowed = ->(origin) { Net::HTTP.get_response(URI(video_storage.url_for("#{prefix}seg.ts")), { "Origin" => origin })["Access-Control-Allow-Origin"] }
+
+    expect(allowed.call("https://app.cohortly.test")).to eq("https://app.cohortly.test")
+    expect(allowed.call("https://other.test")).to be_nil
   end
 
   it "turns connection failures into StorageUnavailable" do

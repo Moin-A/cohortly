@@ -129,7 +129,7 @@ kubectl -n cohortly rollout restart deploy/rails-web deploy/embeddings
 Changing it later is safe: the app renews everyone's token by itself.
 
 Rails and Sidekiq don't start until `s3-secrets` exists. After the first
-deploy, create the bucket and let the React app upload class recordings to it.
+deploy, create the bucket and let the React app upload and play class recordings.
 It's safe to run again, and needed if the app's address changes:
 
 ```
