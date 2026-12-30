@@ -4,7 +4,7 @@ module Api
   # Questions about a class recording, from its cohort's members:
   #
   #   POST /api/media_files/:media_file_id/transcript_search  { query }
-  #     → { answer, sources: [{ text, start, end }] }
+  #     → { answer, sources: [{ text, start, end }] }   no start or end for an assignment's text
   #
   # Rails is the only way in: it checks the cohort (TranscriptSearch), then
   # asks the embeddings service, which isn't reachable from outside.

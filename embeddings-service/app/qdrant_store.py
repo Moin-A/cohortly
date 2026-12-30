@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Sequence
 
 from qdrant_client import AsyncQdrantClient
 from qdrant_client.models import (
@@ -109,13 +110,20 @@ class CueStore:
             points_selector=FilterSelector(filter=self._media_file_filter(media_file_id)),
         )
 
-    async def search(self, media_file_id: int, vector: list[float], limit: int) -> list[dict]:
-        """The cues of one video closest in meaning to `vector`, best match
-        first. Each is the cue's stored payload plus its cosine `score`."""
+    async def search(
+        self, media_file_id: int, vector: list[float], limit: int, activity_ids: Sequence[int] = ()
+    ) -> list[dict]:
+        """The cues of one video, and the sections of these assignments,
+        closest in meaning to `vector`, best match first. Each is its stored
+        payload plus its cosine `score`."""
+        # Never another video's cues, nor an assignment that wasn't named.
+        allowed = [FieldCondition(key="media_file_id", match=MatchValue(value=media_file_id))]
+        if activity_ids:
+            allowed.append(FieldCondition(key="activity_id", match=MatchAny(any=list(activity_ids))))
         response = await self.client.query_points(
             collection_name=self.COLLECTION,
             query=vector,
-            query_filter=self._media_file_filter(media_file_id),  # never another video's cues
+            query_filter=Filter(should=allowed),  # should: any one of them
             limit=limit,
             with_payload=True,
         )
@@ -140,3 +148,23 @@ class CueStore:
 
     def _media_file_filter(self, media_file_id: int) -> Filter:
         return Filter(must=[FieldCondition(key="media_file_id", match=MatchValue(value=media_file_id))])
+
+    async def save_sections(
+        self, *, activity_id: int, chapter_id: int, title: str, sections: list[dict], vectors: list[list[float]]
+    ) -> None:
+        """Saves an assignment's sections, one point each, in place of the ones
+        from the last time it was published."""
+        await self.client.delete(
+            collection_name=self.COLLECTION,
+            points_selector=FilterSelector(filter=self._activity_filter(activity_id)),
+        )
+
+        points = []
+        for section, vector in zip(sections, vectors):
+            payload = {"activity_id": activity_id, "chapter_id": chapter_id, "title": title, **section}
+            points.append(PointStruct(id=str(uuid.uuid4()), vector=vector, payload=payload))
+        if points:
+            await self.client.upsert(collection_name=self.COLLECTION, points=points)
+
+    def _activity_filter(self, activity_id: int) -> Filter:
+        return Filter(must=[FieldCondition(key="activity_id", match=MatchValue(value=activity_id))])

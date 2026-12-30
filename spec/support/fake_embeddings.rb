@@ -15,8 +15,8 @@ class FakeEmbeddings
     }
   end
 
-  def search(media_file_id, query, user:)
-    searches << { media_file_id:, query:, user: }
+  def search(media_file_id, query, user:, activity_ids: [])
+    searches << { media_file_id:, query:, user:, activity_ids: }
     raise error if error
 
     result

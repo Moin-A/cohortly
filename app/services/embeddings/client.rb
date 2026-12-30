@@ -22,15 +22,16 @@ module Embeddings
       @url = url
     end
 
-    # The service's answer: { "answer" => ..., "sources" => [{ "text", "start",
+    # The service's answer, from this recording and these assignments (by their
+    # activity's id): { "answer" => ..., "sources" => [{ "text", "start",
     # "end", ... }] }. The user's access token goes along, because the service
     # checks who is asking too. Raises Error when there's no usable answer.
-    def search(media_file_id, query, user:)
+    def search(media_file_id, query, user:, activity_ids: [])
       uri = URI("#{url.chomp('/')}/media_files/#{Integer(media_file_id)}/search")
       request = Net::HTTP::Post.new(uri)
       request["Content-Type"] = "application/json"
       request["Authorization"] = "Bearer #{AccessToken.encode(user)}"
-      request.body = { query: }.to_json
+      request.body = { query:, activity_ids: }.to_json
 
       response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
                                  open_timeout: Globals::EMBEDDINGS_OPEN_TIMEOUT,

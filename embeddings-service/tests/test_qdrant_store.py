@@ -89,3 +89,28 @@ async def test_cues_at_skips_positions_that_do_not_exist(store: CueStore):
     await store.upsert_cues(3, 7, [Cue(sequence_index=0, text="only", start=0.0, end=1.0)], [vector(0.1)])
 
     assert [cue["text"] for cue in await store.cues_at(3, {-1, 0, 1})] == ["only"]
+
+
+async def test_save_sections(store):
+    sections = [{"heading": "Brief", "text": "Read this"}]
+
+    await store.save_sections(activity_id=12, chapter_id=4, title="Essay 1", sections=sections, vectors=[vector(1)])
+
+    points, _ = await store.client.scroll(collection_name=store.COLLECTION)
+    assert len(points) == 1
+    assert points[0].payload == {
+        "activity_id": 12, "chapter_id": 4, "title": "Essay 1", "heading": "Brief", "text": "Read this",
+    }
+
+
+async def test_search_finds_only_the_assignments_it_is_given(store):
+    await store.upsert_cues(3, 7, [Cue(sequence_index=0, text="the class", start=0.0, end=1.0)], [axis(0)])
+    for activity_id in (12, 13):
+        sections = [{"heading": "Rules", "text": f"assignment {activity_id}"}]
+        await store.save_sections(activity_id=activity_id, chapter_id=4, title="Essay", sections=sections, vectors=[axis(0)])
+
+    with_essay = await store.search(3, axis(0), limit=10, activity_ids=[12])
+    class_only = await store.search(3, axis(0), limit=10)
+
+    assert sorted(source["text"] for source in with_essay) == ["assignment 12", "the class"]
+    assert [source["text"] for source in class_only] == ["the class"]

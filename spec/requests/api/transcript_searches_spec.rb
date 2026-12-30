@@ -26,7 +26,19 @@ RSpec.describe "Searching a class recording's transcript", :fake_embeddings, typ
       "answer" => "The budget is due on Friday.",
       "sources" => [ { "text" => "the budget is due Friday", "start" => 754.2, "end" => 758.9 } ]
     )
-    expect(embeddings.searches).to contain_exactly(media_file_id: media_file.id, query: "when is the budget due?", user: student)
+    expect(embeddings.searches).to contain_exactly(media_file_id: media_file.id, query: "when is the budget due?", user: student, activity_ids: [])
+  end
+
+  it "also looks in the assignments of the chapter the class is in, and no others" do
+    week1, week2 = [ "Week 1", "Week 2" ].map { |title| cohort.chapters.create!(title:) }
+    week1.activities.create!(title: "Kickoff call", activitable: live_session)
+    week1.activities.create!(title: "Reading", activitable: Lesson.new)
+    essay = week1.activities.create!(title: "Essay 1", activitable: Assignment.new)
+    week2.activities.create!(title: "Essay 2", activitable: Assignment.new)
+
+    search
+
+    expect(embeddings.searches.sole[:activity_ids]).to eq([ essay.id ])
   end
 
   it "lets the cohort's teacher search" do

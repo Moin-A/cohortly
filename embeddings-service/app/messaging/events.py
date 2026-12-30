@@ -12,7 +12,11 @@ RETRY_EXCHANGE = "cohortly.retry"
 RETRY_TTL_MS = 30_000
 MAX_ATTEMPTS = 5
 
-ROUTES = {"transcript_ready": "transcript.ready", "transcript_deleted": "transcript.deleted"}
+ROUTES = {
+    "transcript_ready": "transcript.ready",
+    "transcript_deleted": "transcript.deleted",
+    "assignment_published": "assignment.published",
+}
 
 
 async def declare_topology(channel) -> None:
