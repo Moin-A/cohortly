@@ -7,6 +7,11 @@ module Api
   #   POST /api/live_sessions/:live_session_id/recordings   opens one → { id }
   #   POST /api/recordings/:id/parts                        → { url } to PUT a part to
   #   POST /api/recordings/:id/complete                     joins the parts
+  #
+  # Then the cohort's members can watch it, as HLS:
+  #
+  #   GET /api/recordings/:id/hls/master.m3u8               the qualities there are
+  #   GET /api/recordings/:id/hls/stream_720p/index.m3u8    one's pieces, as signed links to storage
   class RecordingsController < BaseController
     before_action :authenticate_user!
     before_action :set_live_session, only: :create
@@ -31,6 +36,16 @@ module Api
     def complete
       recording.finish_recording!
       head :no_content
+    end
+
+    def hls
+      recording = MediaFile.find_by(id: params.expect(:id))
+      unless recording&.hls_key && recording.live_session&.member?(current_user)
+        return render_error(:not_found, :not_found)
+      end
+
+      render plain: Video::Playlists.for_browser(File.join(File.dirname(recording.hls_key), params.expect(:playlist))),
+             content_type: Video::Storage::CONTENT_TYPES.fetch(".m3u8")
     end
 
     private

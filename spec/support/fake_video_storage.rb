@@ -44,6 +44,8 @@ class FakeVideoStorage
 
   def url_for(key, expires_in: nil) = "https://fake-video-storage.test/#{key}"
 
+  def urls_for(keys, expires_in:) = keys.map { |key| url_for(key) }
+
   # Multipart uploads. A real browser PUTs parts to the signed URLs; specs call
   # upload_part instead.
   def start_multipart_upload(key, content_type:)

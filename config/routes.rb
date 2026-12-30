@@ -28,6 +28,7 @@ Rails.application.routes.draw do
       member do
         post :parts
         post :complete
+        get "hls/*playlist", action: :hls, format: false, constraints: { playlist: %r{master\.m3u8|\w+/index\.m3u8} }
       end
     end
 

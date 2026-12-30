@@ -200,6 +200,11 @@ A recording of a class.
 """
 type MediaFile {
   id: ID!
+
+  """
+  Whether it can be watched yet (GET /api/recordings/:id/hls/master.m3u8).
+  """
+  ready: Boolean!
 }
 
 type Mutation {

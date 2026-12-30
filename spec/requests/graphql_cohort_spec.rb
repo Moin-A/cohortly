@@ -85,6 +85,18 @@ RSpec.describe "GraphQL cohort", type: :request do
     ])
   end
 
+  it "says which recordings can be watched yet" do
+    recorded = cohort.live_sessions.create!(status: "ended")
+    recorded.recordings.create!(status: "ready", hls_key: "media/1/hls/1/master.m3u8")
+    recorded.recordings.create!(status: "processing")
+
+    post "/graphql", params: { query: "query($id: ID!) { cohort(id: $id) { liveSessions { recordings { ready } } } }", variables: { id: cohort.id } },
+                     headers: { "Authorization" => "Bearer #{AccessToken.encode(teacher)}" }, as: :json
+
+    expect(json["errors"]).to be_nil
+    expect(json.dig("data", "cohort", "liveSessions").last["recordings"].pluck("ready")).to eq([ true, false ])
+  end
+
   it "gives the image as a URL on this app" do
     cohort.image.attach(io: StringIO.new(file_fixture_webp), filename: "cover.webp", content_type: "image/webp")
 
