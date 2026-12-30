@@ -15,6 +15,9 @@ class Assignment < ApplicationRecord
 
   validates :instructions, length: { maximum: Globals::ASSIGNMENT_DOCUMENT_MAX_LENGTH }
 
+  # Students' questions are answered from what's published too.
+  after_update_commit -> { NotifyAssignmentPublishedJob.perform_later(self) }, if: :saved_change_to_published_instructions?
+
   # Shows the draft to students. Without one, what they see stays as it is. The
   # lock keeps an edit saved at the same moment from being lost.
   def publish

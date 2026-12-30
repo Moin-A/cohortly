@@ -17,11 +17,11 @@ RSpec.describe Embeddings::Client do
     sent = nil
     allow(http).to receive(:request) { |request| sent = request; answer(Net::HTTPOK, "200", { answer: "a", sources: [] }.to_json) }
 
-    expect(client.search(3, "budget", user:)).to eq("answer" => "a", "sources" => [])
+    expect(client.search(3, "budget", user:, activity_ids: [ 12 ])).to eq("answer" => "a", "sources" => [])
     expect(Net::HTTP).to have_received(:start).with("embeddings.test", 8000, hash_including(use_ssl: false,
       open_timeout: Globals::EMBEDDINGS_OPEN_TIMEOUT, read_timeout: Globals::EMBEDDINGS_READ_TIMEOUT))
     expect(sent.path).to eq("/media_files/3/search")
-    expect(JSON.parse(sent.body)).to eq("query" => "budget")
+    expect(JSON.parse(sent.body)).to eq("query" => "budget", "activity_ids" => [ 12 ])
     expect(AccessToken.decode(sent["Authorization"].delete_prefix("Bearer "))["sub"]).to eq(user.id.to_s)
   end
 

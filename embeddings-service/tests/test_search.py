@@ -67,3 +67,29 @@ async def test_a_video_without_cues_never_reaches_the_generator(store):
 
     assert result == {"answer": NOTHING_FOUND, "sources": []}
     assert generator.calls == []
+
+
+async def add_rules(store: CueStore):
+    sections = [{"heading": "Rules", "text": "No late work"}]
+    await store.save_sections(activity_id=12, chapter_id=4, title="Essay 1", sections=sections, vectors=[axis(0)])
+
+
+async def test_the_generator_also_gets_matching_assignment_sections(store, monkeypatch):
+    monkeypatch.setattr("app.search.TOP_K", 2)
+    await add_cues(store, matching={3})
+    await add_rules(store)
+    generator = FakeGenerator()
+
+    await answer_question(3, "late?", store, FakeEmbedder(), generator, activity_ids=[12])
+
+    assert generator.calls == [("late?", ["cue 2 cue 3 cue 4", 'From the assignment "Essay 1", Rules: No late work'])]
+
+
+async def test_an_assignment_can_answer_when_the_class_has_no_transcript(store):
+    await add_rules(store)
+    generator = FakeGenerator()
+
+    result = await answer_question(3, "late?", store, FakeEmbedder(), generator, activity_ids=[12])
+
+    assert result["answer"] == "the answer"
+    assert generator.calls == [("late?", ['From the assignment "Essay 1", Rules: No late work'])]

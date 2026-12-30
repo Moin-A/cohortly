@@ -11,5 +11,6 @@ RSpec.configure do |config|
     example.run
   ensure
     settings.replace(saved)
+    RabbitConnection.close # it would keep the settings it was opened with
   end
 end

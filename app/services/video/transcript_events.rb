@@ -4,7 +4,8 @@ require "bunny"
 require "json"
 
 module Video
-  # Publishes domain events about a video's transcript to RabbitMQ, for the
+  # Publishes domain events about a video's transcript, and about an
+  # assignment being published, to RabbitMQ, for the
   # transcript/embeddings microservice to consume. The exchange and a durable
   # queue (one per routing key) are declared here, idempotently, so a message
   # is never lost even if the consumer hasn't started yet. Success means
@@ -13,6 +14,7 @@ module Video
   module TranscriptEvents
     READY_ROUTING_KEY = "transcript.ready"
     DELETED_ROUTING_KEY = "transcript.deleted"
+    ASSIGNMENT_PUBLISHED_ROUTING_KEY = "assignment.published"
     CONFIRM_TIMEOUT = 10
     # Must match embeddings-service/app/messaging/events.py's RETRY_EXCHANGE exactly:
     # both sides declare the same queue name, and RabbitMQ rejects a
@@ -34,20 +36,11 @@ module Video
     end
 
     def with_channel(routing_key)
-      connection = Bunny.new(Rails.configuration.x.transcript_events.amqp_url)
-      connection.start
-      channel = connection.create_channel
-      exchange = channel.topic(Rails.configuration.x.transcript_events.exchange, durable: true)
-      queue = channel.queue(routing_key.tr(".", "_"), durable: true, arguments: { "x-dead-letter-exchange" => RETRY_EXCHANGE })
-      queue.bind(exchange, routing_key:)
-      yield channel, exchange
-    ensure
-      # A slow/failed close must never mask a publish that already succeeded
-      # (or override the real failure with a less useful one).
-      begin
-        connection&.close
-      rescue Bunny::Exception, IOError, SystemCallError, Timeout::Error
-        nil
+      RabbitConnection.new_connection do |channel|
+        exchange = channel.topic(Rails.configuration.x.transcript_events.exchange, durable: true)
+        queue = channel.queue(routing_key.tr(".", "_"), durable: true, arguments: { "x-dead-letter-exchange" => RETRY_EXCHANGE })
+        queue.bind(exchange, routing_key:)
+        yield channel, exchange
       end
     end
   end

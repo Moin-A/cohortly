@@ -108,6 +108,15 @@ async def test_search_returns_the_closest_cues_from_the_requested_video(client, 
     ]
 
 
+async def test_search_covers_the_assignments_rails_names(client, store):
+    sections = [{"heading": "Rules", "text": "No late work"}]
+    await store.save_sections(activity_id=12, chapter_id=4, title="Essay 1", sections=sections, vectors=[axis(0)])
+
+    response = await client.post("/media_files/3/search", json={"query": QUERY, "activity_ids": [12]})
+
+    assert [source["text"] for source in response.json()["sources"]] == ["No late work"]
+
+
 async def test_search_returns_no_sources_for_a_video_with_no_cues(client):
     response = await client.post("/media_files/3/search", json={"query": QUERY})
 

@@ -57,6 +57,8 @@ def health() -> dict:
 
 class SearchRequest(BaseModel):
     query: str
+    # The assignments to look in too. Rails decides which ones.
+    activity_ids: list[int] = []
 
 
 def get_store(request: Request) -> CueStore:
@@ -82,7 +84,7 @@ async def search(
     generator: Generator = Depends(get_generator),
 ) -> dict:
     try:
-        return await answer_question(media_file_id, body.query, store, embedder, generator)
+        return await answer_question(media_file_id, body.query, store, embedder, generator, body.activity_ids)
     except (httpx.HTTPError, GenerationError) as error:
         # Only the kind of failure: httpx's message has the URL, and the
         # embedding call's URL has the API key. `from None` keeps it out too.

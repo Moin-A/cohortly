@@ -56,7 +56,7 @@ async def test_start_consumers_starts_one_loop_per_queue(started_consumers):
     tasks = consumers.start_consumers("channel", FakeStore(), "embedder")
     await asyncio.sleep(0)  # let the loops begin
 
-    assert set(started) == {"transcript_ready", "transcript_deleted"}
+    assert set(started) == {"transcript_ready", "transcript_deleted", "assignment_published"}
     assert set(tasks) == set(started.values())
 
     for task in tasks:

@@ -3,6 +3,7 @@ import asyncio
 import httpx
 
 from app import config
+from app.assignments import handle_assignment_published
 from app.delete import handle_transcript_deleted
 from app.embeddings import Embedder
 from app.ingest import handle_transcript_ready
@@ -32,7 +33,11 @@ def start_consumers(channel, store: CueStore, embedder: Embedder) -> list[asynci
     async def deleted(body: dict) -> None:
         await handle_transcript_deleted(body, store)
 
+    async def published(body: dict) -> None:
+        await handle_assignment_published(body, store, embedder)
+
     return [
         asyncio.create_task(consume(channel, "transcript_ready", ready)),
         asyncio.create_task(consume(channel, "transcript_deleted", deleted)),
+        asyncio.create_task(consume(channel, "assignment_published", published)),
     ]

@@ -108,6 +108,8 @@ module Globals
   TRANSCRIPT_SEARCH_QUERY_MAX_LENGTH = 500
   EMBEDDINGS_OPEN_TIMEOUT = 2
   EMBEDDINGS_READ_TIMEOUT = 30
+  # Tries at sending a published assignment to the embeddings service.
+  ASSIGNMENT_NOTIFY_ATTEMPTS = 5
 
   freeze
 end
