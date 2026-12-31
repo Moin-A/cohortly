@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # Saves a recording whose browser went away (a reload, a crash) with the parts
-# that arrived before it did.
+# that arrived before it did. An uploaded video is deleted instead: part of a
+# file doesn't play. The class is still planned, so it can be uploaded again.
 class FinishRecordingJob < ApplicationJob
   RETRY_ATTEMPTS = 5
 
@@ -13,5 +14,8 @@ class FinishRecordingJob < ApplicationJob
   end
   discard_on ActiveJob::DeserializationError
 
-  def perform(media_file) = media_file.finish_recording!
+  def perform(media_file)
+    given_up_upload = media_file.recording? && media_file.live_session&.scheduled?
+    given_up_upload ? media_file.discard_recording! : media_file.finish_recording!
+  end
 end

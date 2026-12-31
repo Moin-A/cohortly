@@ -1,16 +1,18 @@
 # frozen_string_literal: true
 
 # A MediaFile recorded in the browser (MediaRecorder) and sent to storage in
-# parts while recording. Rails never carries the video: it opens the upload,
-# signs a URL for each part, and joins the parts at the end.
+# parts while recording, or a video file sent the same way. Rails never carries
+# the video: it opens the upload, signs a URL for each part, and joins the
+# parts at the end.
 #
 # recording (parts arriving) → uploading (being joined) → processing
 # (MediaFile#start_transcode!) → ready or failed
 module BrowserRecording
   extend ActiveSupport::Concern
 
-  # What browsers record: WebM in Chrome and Firefox, MP4 in Safari.
-  EXTENSIONS = { "video/webm" => "webm", "video/mp4" => "mp4" }.freeze
+  # What browsers record: WebM in Chrome and Firefox, MP4 in Safari. And MOV,
+  # what iPhones and Macs record.
+  EXTENSIONS = { "video/webm" => "webm", "video/mp4" => "mp4", "video/quicktime" => "mov" }.freeze
 
   class UnsupportedType < StandardError; end
   # It's being joined or is finished: no more parts.

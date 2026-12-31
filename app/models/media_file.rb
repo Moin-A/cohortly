@@ -92,12 +92,14 @@ class MediaFile < ApplicationRecord
     return unless current_transcode_id == transcode.id
 
     update!(status: "ready", hls_key: transcode.master_key, duration: transcode.duration, failure_reason: nil)
+    live_session&.recording_ready
   end
 
   def transcode_failed!(transcode, reason)
     return unless current_transcode_id == transcode.id
 
     update!(status: "failed", failure_reason: reason)
+    live_session&.recording_failed
   end
 
   private
