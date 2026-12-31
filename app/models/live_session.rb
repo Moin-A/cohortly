@@ -52,7 +52,20 @@ class LiveSession < ApplicationRecord
     end
   end
 
+  # One of its recordings can be watched. If it never went live, the teacher
+  # uploaded a video instead, and that was the class.
+  def recording_ready
+    update!(status: "ended", ended_at: Time.current) if scheduled?
+    broadcast_recording("recording_ready")
+  end
+
+  # Still planned if it was: another video can be uploaded.
+  def recording_failed = broadcast_recording("recording_failed")
+
   private
+
+  # The cohort's page reloads, wherever it's open.
+  def broadcast_recording(type) = CohortChannel.broadcast_to(cohort, { type:, live_session_id: id })
 
   def scheduled_end_after_start
     return if scheduled_start_at.blank? || scheduled_end_at.blank? || scheduled_end_at > scheduled_start_at

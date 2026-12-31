@@ -205,6 +205,11 @@ type MediaFile {
   Whether it can be watched yet (GET /api/recordings/:id/hls/master.m3u8).
   """
   ready: Boolean!
+
+  """
+  recording or uploading (still arriving), processing, ready or failed.
+  """
+  status: String!
 }
 
 type Mutation {

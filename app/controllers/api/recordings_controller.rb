@@ -8,6 +8,9 @@ module Api
   #   POST /api/recordings/:id/parts                        → { url } to PUT a part to
   #   POST /api/recordings/:id/complete                     joins the parts
   #
+  # A class that hasn't started takes a video file the same way, instead of
+  # going live.
+  #
   # Then the cohort's members can watch it, as HLS:
   #
   #   GET /api/recordings/:id/hls/master.m3u8               the qualities there are
@@ -18,6 +21,8 @@ module Api
     before_action :set_recording, only: %i[parts complete]
 
     def create
+      return render_error(:plan_ended, :forbidden) if live_session.scheduled? && live_session.cohort.teacher.plan_ended?
+
       recording = LiveSessions::Record.call(live_session, content_type: params.expect(:content_type))
       return render_error("live_session.not_open", :conflict) if recording.nil?
 
